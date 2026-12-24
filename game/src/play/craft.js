@@ -24,7 +24,7 @@ export class Windrover {
     this.wheels = [[-1.42, 0.56, -0.85], [1.42, 0.56, -0.85], [0, 0.5, 1.95]].map((at) => ({ at, model: { mesh: wheel, matrix: compose(0, 0, 0), vivid: 0.8 } }));
     this.sail = { mesh: props.upload(parts.sail), matrix: compose(0, 0, 0), vivid: 0.8 };
     this.models = [this.hull, this.sail, ...this.wheels.map((w) => w.model)];
-    this.seatAt = [0, 0.18, -0.55];
+    this.seatAt = [0, 0.42, -0.85];
     this.available = false;
     this.place(0, 0, 0);
   }
@@ -104,7 +104,7 @@ export class Windrover {
     }
     const relative = this.wind ? angleDelta(this.yaw, this.wind.yaw) : 0.6;
     const swing = clamp(Math.sin(relative) * 0.9, -0.85, 0.85) + this.steer * 0.18 + Math.sin(time * 2.2) * 0.03;
-    this.sail.matrix = multiply(root, compose(0, 0.95, 0.5, -swing));
+    this.sail.matrix = multiply(root, compose(0, 2.05, 0.5, -swing));
   }
 }
 

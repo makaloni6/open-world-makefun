@@ -35,6 +35,8 @@ export class IslandMap {
     this.sheet = document.createElement('canvas');
     this.sheet.width = this.sheet.height = SIZE;
     this.sheetKey = '';
+    this.stain = document.createElement('canvas');
+    this.stain.width = this.stain.height = SIZE;
   }
 
   paintSheet(terrain, painting) {
@@ -90,15 +92,22 @@ export class IslandMap {
     this.sheetKey = key;
     const c = this.sheet.getContext('2d');
     c.drawImage(this.grey, 0, 0);
+    // Paint every lamp's reach as a soft-edged stain, fill the stain with the coloured map and lay it over the grey.
+    const s = this.stain.getContext('2d');
+    s.globalCompositeOperation = 'source-over';
+    s.clearRect(0, 0, SIZE, SIZE);
     for (const lamp of lamps.list) {
       if (lamp.radius < 2) continue;
-      c.save();
-      c.beginPath();
-      c.arc(toSheet(lamp.x), toSheet(lamp.z), (lamp.radius / (WORLD_HALF * 2)) * SIZE, 0, 7);
-      c.clip();
-      c.drawImage(this.colour, 0, 0);
-      c.restore();
+      const x = toSheet(lamp.x), y = toSheet(lamp.z), r = ((lamp.radius * 1.06) / (WORLD_HALF * 2)) * SIZE;
+      const reach = s.createRadialGradient(x, y, r * 0.8, x, y, r);
+      reach.addColorStop(0, 'rgba(0,0,0,1)');
+      reach.addColorStop(1, 'rgba(0,0,0,0)');
+      s.fillStyle = reach;
+      s.fillRect(x - r, y - r, r * 2, r * 2);
     }
+    s.globalCompositeOperation = 'source-in';
+    s.drawImage(this.colour, 0, 0);
+    c.drawImage(this.stain, 0, 0);
     if (causeway.raised > 0.5) {
       c.strokeStyle = '#ffe9bb';
       c.lineWidth = 5;
@@ -118,7 +127,7 @@ export class IslandMap {
     const at = (x, z) => [((x - cx) / across + 0.5) * size, ((z - cz) / across + 0.5) * size];
     const [ox, oy] = at(-WORLD_HALF, -WORLD_HALF);
     const wide = ((WORLD_HALF * 2) / across) * size;
-    c.fillStyle = game.lamps.restoredAt(cx, cz) > 0.5 ? '#2a7296' : '#5b6a72';
+    c.fillStyle = !full && game.lamps.restoredAt(cx, cz) > 0.5 ? '#2a7296' : '#5b6a72';
     c.fillRect(0, 0, size, size);
     c.imageSmoothingQuality = 'high';
     c.drawImage(this.current(game.lamps, game.island.terrain.causeway), ox, oy, wide, wide);

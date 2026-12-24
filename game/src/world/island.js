@@ -62,6 +62,7 @@ function scatterFlora(terrain, solids, flora) {
       const steep = terrain.steepnessAt(x, z);
       if (steep > 1.0) continue;
       if (terrain.roadAt(x, z) < 7 || terrain.trailAt(x, z) < 3.4) continue;
+      if (Math.abs(x) < 16 && z > 10 && z < 225) continue; // the causeway's approach
       if (LANDMARKS.some((l) => Math.hypot(l.x - x, l.z - z) < l.flat * 0.95)) continue;
       if (BEACONS.some((b) => Math.hypot(b.bx - x, b.bz - z) < 9)) continue;
       const region = regionAt(x, z);

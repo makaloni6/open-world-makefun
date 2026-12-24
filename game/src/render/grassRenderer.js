@@ -35,7 +35,7 @@ void main() {
   vec2 root = (cell + vec2(r1, r2)) * ${SPACING.toFixed(2)};
   vec4 paint = textureLod(uPainting, root / ${(WORLD_HALF * 2).toFixed(1)} + 0.5, 0.0);
   float away = distance(root, uEye.xz);
-  float grow = smoothstep(float(uSide) * ${(SPACING * 0.5).toFixed(3)}, float(uSide) * ${(SPACING * 0.34).toFixed(3)}, away) * smoothstep(0.25, 0.65, paint.a + r3 * 0.25) * smoothstep(1.2, 3.5, away);
+  float grow = smoothstep(float(uSide) * ${(SPACING * 0.5).toFixed(3)}, float(uSide) * ${(SPACING * 0.34).toFixed(3)}, away) * smoothstep(0.25, 0.65, paint.a + r3 * 0.25) * smoothstep(3.0, 7.5, away);
   if (grow < 0.05) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   int k = gl_VertexID % 9;
   vec2 b = BLADE[k];

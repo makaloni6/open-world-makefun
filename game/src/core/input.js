@@ -20,6 +20,7 @@ export class Input {
     addEventListener('mouseup', () => { this.dragging = false; });
     addEventListener('mousemove', (e) => {
       if (!this.locked && !this.dragging) return;
+      if (Math.abs(e.movementX) > 700 || Math.abs(e.movementY) > 700) return; // browsers report a leap as they take the mouse
       this.lookX += e.movementX;
       this.lookY += e.movementY;
     });

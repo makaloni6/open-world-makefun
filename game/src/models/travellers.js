@@ -85,11 +85,11 @@ export function windroverParts() {
       b.paint(dark).at(0, 0.5, 0.1, {}, (m) => m.box(1.1, 0.12, 3.1));
       b.paint(teal);
       for (const s of [-1, 1]) b.at(s * 0.74, 0.86, 0, { roll: -s * 0.14 }, (m) => m.box(0.09, 0.42, 2.6, 1, 0.9));
-      b.at(0, 0.86, -1.32, { pitch: 0.15 }, (m) => m.box(1.45, 0.62, 0.1));
+      b.at(0, 0.8, -1.42, { pitch: 0.15 }, (m) => m.box(1.45, 0.4, 0.1));
       b.paint(wood).limb([0, 0.7, 1.4], [0, 0.9, 2.75], 0.16, 0.08, 6);
       b.paint(dark).limb([-1.35, 0.56, -0.85], [1.35, 0.56, -0.85], 0.09, 0.09, 6).limb([0, 0.75, 1.55], [0, 0.5, 1.95], 0.09, 0.09, 6);
       b.paint(dark).at(0, 0.8, 0.55, {}, (m) => m.column(0.11, 0.07, 5.5, 7)).paint(brass).at(0, 6.3, 0.55, {}, (m) => m.column(0.02, 0.16, 0.18, 6).at(0, 0.18, 0, {}, (n) => n.column(0.16, 0.02, 0.18, 6)));
-      b.paint(0x8a3f34).at(0, 0.88, -0.55, {}, (m) => m.box(0.95, 0.14, 0.6)).at(0, 0.98, -0.88, { pitch: -0.2 }, (m) => m.box(0.95, 0.55, 0.1));
+      b.paint(0x8a3f34).at(0, 0.98, -0.85, {}, (m) => m.box(1.0, 0.34, 0.62)).at(0, 1.2, -1.16, { pitch: -0.2 }, (m) => m.box(1.0, 0.3, 0.08));
       b.paint(brass, 0.0).at(0, 0.95, 2.7, {}, (m) => m.box(0.22, 0.04, 0.22)).paint(0xffd98a, 0.9).at(0, 0.99, 2.7, {}, (m) => m.box(0.15, 0.22, 0.15)).paint(brass).at(0, 1.21, 2.7, {}, (m) => m.column(0.17, 0.02, 0.12, 4));
       b.paint(0xe8604a).triangle([0, 6.25, 0.5], [0, 5.9, 0.5], [0, 6.1, -0.6]);
     }),
@@ -102,7 +102,7 @@ export function windroverParts() {
       b.paint(dark).limb([0, 0.5, 0], [0, 0.42, -2.6], 0.07, 0.05, 6);
       const rows = 7;
       for (let i = 0; i < rows; i += 1) {
-        const y0 = 0.6 + (i / rows) * 4.5, y1 = 0.6 + ((i + 1) / rows) * 4.5;
+        const y0 = 0.6 + (i / rows) * 3.5, y1 = 0.6 + ((i + 1) / rows) * 3.5;
         const w0 = 2.55 * (1 - (i / rows) ** 1.5), w1 = 2.55 * (1 - ((i + 1) / rows) ** 1.5);
         const belly = (i0) => Math.sin(((i0 + 0.6) / (rows + 1)) * Math.PI) * 0.5;
         b.paint(i % 2 ? 0xfff3d6 : 0xf0563a);

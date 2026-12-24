@@ -85,7 +85,7 @@ export class Hud {
       setText(byId('task-count'), 'All lamps lit'); setText(byId('task-region'), 'Free roaming');
       setText(byId('task-title'), 'Morning over Kindlemoor'); setText(byId('task-step'), 'Wander. Sparks and places are still out there.');
     } else {
-      setText(byId('task-count'), `Lamp ${index + 1} of ${TASKS.length}`); setText(byId('task-region'), task.region);
+      setText(byId('task-count'), `${game.lamps.litCount} of ${TASKS.length} lamps lit`); setText(byId('task-region'), task.region);
       setText(byId('task-title'), task.title); setText(byId('task-step'), journey.instruction());
     }
     let route = '';
@@ -144,7 +144,7 @@ export class Hud {
         x = side > 0 ? 0 : wide; y = tall * 0.55;
       }
       x = clamp(x, 80, wide - 80); y = clamp(y, 285, tall - 190);
-      setText(this.goalLabel.firstElementChild, metres(goalAway));
+      setText(this.goalLabel.firstElementChild, metres(game.routes?.[game.routeMode]?.length ?? goalAway));
       this.goalLabel.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
       taken.push([x, y - 18, 60]);
     }
@@ -154,7 +154,7 @@ export class Hud {
       const top = place.height + place.top + 3;
       const p = away > 55 && away < 1500 && count < 6 ? renderer.toScreen(place.x, top, place.z) : null;
       let visible = p && p[0] > 70 && p[0] < wide - 70 && p[1] > 24 && p[1] < tall * 0.62;
-      if (visible) visible = !(p[0] < 440 && p[1] < 250) && !(p[0] > wide - 330 && p[1] < 310) && !this.hiddenBehindLand(island, eye, place, top);
+      if (visible) visible = !(p[0] < 440 && p[1] < 250) && !(p[0] > wide - 370 && p[1] < 310) && !this.hiddenBehindLand(island, eye, place, top);
       if (visible) visible = !taken.some(([x, y, half]) => Math.abs(x - p[0]) < half + 70 && Math.abs(y - p[1] + 24) < 42);
       label.element.style.display = visible ? 'block' : 'none';
       if (!visible) continue;

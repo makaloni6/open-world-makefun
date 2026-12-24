@@ -62,8 +62,10 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin-right: 3
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 #toast strong { display: block; font: 700 31px var(--serif); }
 #toast small { color: var(--ember); font-size: 15px; font-weight: 600; }
-#fanfare { position: absolute; left: 0; right: 0; bottom: 15%; padding: 20px 0 22px; text-align: center; opacity: 0; transition: opacity 0.6s; background: linear-gradient(90deg, rgba(17, 26, 38, 0), rgba(17, 26, 38, 0.84) 26%, rgba(17, 26, 38, 0.84) 74%, rgba(17, 26, 38, 0)); }
+#fanfare { position: absolute; left: 0; right: 0; bottom: 14%; padding: 20px 0 22px; text-align: center; opacity: 0; transition: opacity 0.6s; background: linear-gradient(90deg, rgba(17, 26, 38, 0), rgba(17, 26, 38, 0.84) 26%, rgba(17, 26, 38, 0.84) 74%, rgba(17, 26, 38, 0)); }
 #fanfare.on { opacity: 1; }
+#ledger { transition: opacity 0.4s; }
+body:has(#fanfare.on) #ledger { opacity: 0; }
 #fanfare small { display: block; color: var(--ember); font-size: 18px; font-weight: 600; }
 #fanfare strong { display: block; font: 700 46px/1.12 var(--serif); }
 #fanfare p { margin: 7px 0 0; font-size: 19px; }

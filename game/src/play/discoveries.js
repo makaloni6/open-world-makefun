@@ -32,7 +32,7 @@ export class Discoveries {
     this.hinted = new Set();
     const ground = (x, z) => terrain.supportAt(x, z, 99).y;
     const mesh = props.upload(sparkModel()), cap = props.upload(glowcapModel());
-    this.sparks = SPARKS.map(([x, z]) => ({ x, z, y: ground(x, z) + 0.9, taken: false, model: { mesh, matrix: compose(0, 0, 0) } }));
+    this.sparks = SPARKS.map(([x, z]) => ({ x, z, y: Math.max(ground(x, z), 0) + 0.9, taken: false, model: { mesh, matrix: compose(0, 0, 0) } }));
     this.caps = GLOWCAPS.map(([x, z]) => ({ x, z, y: ground(x, z), model: { mesh: cap, matrix: compose(x, ground(x, z), z, x, 0, 0, 1.25) } }));
     this.lens = { x: LENS_AT[0], z: LENS_AT[1], y: ground(...LENS_AT), model: { mesh: props.upload(lensModel()), matrix: compose(LENS_AT[0], ground(...LENS_AT), LENS_AT[1], 0.6) } };
     this.models = [...this.sparks, ...this.caps, this.lens].map((o) => o.model);

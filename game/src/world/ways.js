@@ -34,8 +34,27 @@ function sampleSpline(points) {
   return out;
 }
 
+/** Spread any pitch too steep to walk back along the trail, leaving both ends and any road crossings where they are. */
+function easeGrade(samples, last) {
+  const rise = 0.6 * SAMPLE_STEP;
+  for (let n = 0; n < 400; n += 1) {
+    for (let i = 1; i <= last; i += 1) {
+      const a = samples[i - 1], b = samples[i], over = Math.abs(b.y - a.y) - rise;
+      if (over <= 0) continue;
+      const nudge = (over / 2) * Math.sign(b.y - a.y);
+      if (i > 1 && !a.bridge && !a.pinned) a.y += nudge;
+      if (i < last && !b.bridge && !b.pinned) b.y -= nudge;
+    }
+  }
+}
+
 /** Sample every way and give it a height profile over the raw ground `baseHeight(x, z)`. */
 export function layWays(baseHeight) {
+  const roads = [];
+  // A trail that meets or crosses a road has to do it at the road's height, not at the raw hillside's.
+  const joinRoad = (s) => {
+    for (const road of roads) for (const r of road) if (Math.hypot(r.x - s.x, r.z - s.z) < 4.5 && !r.bridge) Object.assign(s, { y: r.y, pinned: true });
+  };
   return WAYS.map((way) => {
     const samples = sampleSpline(way.points);
     if (way.kind === 'sea') return { ...way, samples };
@@ -49,15 +68,18 @@ export function layWays(baseHeight) {
       s.bridge = [-2, -1, 0, 1, 2].some((k) => wet[clamp(i + k, 0, last)]);
       s.y = s.bridge ? DECK_HEIGHT : Math.max(2.4, baseHeight(s.x, s.z));
     });
+    if (way.kind === 'trail') samples.forEach(joinRoad);
     const passes = way.kind === 'road' ? 420 : 60;
     for (let n = 0; n < passes; n += 1) {
       let previous = samples[0].y;
       for (let i = 1; i < last; i += 1) {
         const here = samples[i].y;
-        if (!samples[i].bridge) samples[i].y = (previous + here * 2 + samples[i + 1].y) / 4;
+        if (!samples[i].bridge && !samples[i].pinned) samples[i].y = (previous + here * 2 + samples[i + 1].y) / 4;
         previous = here;
       }
     }
+    if (way.kind === 'road') roads.push(samples);
+    else easeGrade(samples, last);
     return { ...way, samples };
   });
 }
@@ -150,8 +172,9 @@ export function deckAt(bridges, x, z) {
 
 /** Finds routes. Works outward from the goal once, so asking again from a new position is cheap. */
 export class Wayfinder {
-  constructor(ways) {
+  constructor(ways, heightAt) {
     this.nodes = [];
+    this.heightAt = heightAt;
     this.cache = new Map();
     this.causewayOpen = false;
     const joints = new Map();
@@ -197,9 +220,24 @@ export class Wayfinder {
     this.cache.clear();
   }
 
+  /** What it costs to strike out across country: more than a path, far more up a crag or through deep water. */
+  roughCost(ax, az, bx, bz) {
+    const length = Math.hypot(bx - ax, bz - az);
+    if (length > 160) return length * OFF_PATH * 1.6;
+    const steps = Math.max(1, Math.ceil(length / 5)), stride = length / steps;
+    let cost = 0, before = this.heightAt(ax, az);
+    for (let i = 1; i <= steps; i += 1) {
+      const h = this.heightAt(ax + ((bx - ax) * i) / steps, az + ((bz - az) * i) / steps);
+      const steep = Math.max(0, Math.abs(h - before) - stride * 0.3);
+      cost += stride * (h < -1 ? 6 : OFF_PATH) + steep * 22;
+      before = h;
+    }
+    return cost;
+  }
+
   cost(link, mode) {
     if (link.kind === 'causeway' && !this.causewayOpen) return Infinity;
-    if (link.kind === 'trail') return link.length * (mode === 'road' ? 6 : 1);
+    if (link.kind === 'trail') return link.length * (mode === 'road' ? 2.4 : 1);
     return link.length;
   }
 
@@ -213,7 +251,7 @@ export class Wayfinder {
     // Every node can be where you leave the path and strike out for the goal; walking off the path costs more.
     this.nodes.forEach((n, i) => {
       if (!this.causewayOpen && n.causeway) return;
-      cost[i] = Math.hypot(n.x - goalX, n.z - goalZ) * OFF_PATH;
+      cost[i] = this.roughCost(n.x, n.z, goalX, goalZ);
     });
     const open = this.nodes.map((_, i) => i).filter((i) => cost[i] < Infinity);
     while (open.length > 0) {
@@ -245,10 +283,11 @@ export class Wayfinder {
     const { cost, next } = this.field(goalX, goalZ, mode);
     let best = -1, bestCost = Infinity;
     this.nodes.forEach((n, i) => {
-      const c = Math.hypot(n.x - x, n.z - z) * OFF_PATH + cost[i];
+      if (Math.hypot(n.x - x, n.z - z) * OFF_PATH + cost[i] >= bestCost) return;
+      const c = this.roughCost(x, z, n.x, n.z) + cost[i];
       if (c < bestCost) { bestCost = c; best = i; }
     });
-    if (best < 0 || straight * OFF_PATH < bestCost) return direct;
+    if (best < 0 || this.roughCost(x, z, goalX, goalZ) < bestCost) return direct;
     const points = [[x, z]];
     for (let id = best; id >= 0; id = next[id]) points.push([this.nodes[id].x, this.nodes[id].z]);
     points.push([goalX, goalZ]);

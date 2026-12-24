@@ -132,7 +132,7 @@ export function buildIsland() {
   const flora = buildFlora();
   const items = scatterFlora(terrain, solids, flora);
   const lamps = placeLamps(terrain, solids);
-  return { terrain, solids, landmarks, flora, items, lamps, wayfinder: new Wayfinder(terrain.ways) };
+  return { terrain, solids, landmarks, flora, items, lamps, wayfinder: new Wayfinder(terrain.ways, (x, z) => terrain.heightAt(x, z)) };
 }
 
 /** Keep a body on the map: beyond the shallows the current turns it back toward land. */

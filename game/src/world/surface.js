@@ -1,0 +1,79 @@
+// Paints the island. One colour function feeds both the ground you walk on and the map you read, so they agree.
+import { LANDMARKS, WORLD_HALF } from './atlas.js';
+import { fractal, noise2 } from '../core/noise.js';
+import { clamp, smoothstep } from '../core/math.js';
+import { regionAt } from './terrain.js';
+
+export const PAINT_SIZE = 1024;
+
+const MEADOW = [104, 156, 82], WHEAT = [212, 176, 96], FOREST = [66, 122, 66], MOSS = [88, 134, 70];
+const HEATHER = [150, 104, 140], MOORGRASS = [134, 150, 86], CLAY = [214, 122, 72], PALE = [232, 168, 108];
+const RUST = [172, 78, 54], SAND = [236, 212, 152], ROCK = [126, 120, 126], SNOW = [240, 246, 252];
+const DIRT = [206, 172, 118], TRACK = [170, 138, 94], LAKEBED = [120, 150, 120];
+
+function blend(out, color, amount) {
+  out[0] += (color[0] - out[0]) * amount;
+  out[1] += (color[1] - out[1]) * amount;
+  out[2] += (color[2] - out[2]) * amount;
+}
+
+/** Colour at a point plus how grassy it is, written into `out` as [r, g, b, grass]. */
+export function paintAt(terrain, x, z, out) {
+  const h = terrain.heightAt(x, z);
+  const steep = terrain.steepnessAt(x, z);
+  const region = regionAt(x, z);
+  const broad = fractal(x / 60, z / 60, 3);
+  const fine = noise2(x / 6, z / 6);
+  out[0] = MEADOW[0]; out[1] = MEADOW[1]; out[2] = MEADOW[2];
+  const wheat = smoothstep(0.5, 0.56, noise2(x / 70 + 30, z / 70)) * smoothstep(250, 330, z);
+  blend(out, WHEAT, wheat * 0.85);
+  blend(out, FOREST, region.forest * 0.9);
+  blend(out, MOSS, region.forest * smoothstep(0.5, 0.7, broad) * 0.6);
+  blend(out, MOORGRASS, region.moor * 0.85);
+  blend(out, HEATHER, region.moor * smoothstep(0.44, 0.58, broad) * 0.85);
+  if (region.mesa > 0) {
+    blend(out, CLAY, region.mesa);
+    const strata = Math.sin(h * 0.85 + broad * 4);
+    blend(out, strata > 0 ? PALE : RUST, region.mesa * (0.2 + 0.55 * smoothstep(0.4, 0.9, steep)));
+  }
+  let grass = clamp(1 - region.mesa * 1.3, 0, 1) * (0.55 + 0.45 * smoothstep(0.3, 0.6, broad));
+  const cliff = smoothstep(0.62, 0.95, steep) * (1 - region.mesa);
+  blend(out, ROCK, cliff);
+  const snow = smoothstep(98, 124, h + broad * 26) * smoothstep(1.25, 0.7, steep);
+  blend(out, SNOW, snow);
+  const beach = smoothstep(4.2, 2.2, h + fine * 0.9);
+  blend(out, SAND, beach);
+  if (h < -1) blend(out, LAKEBED, 0.5);
+  grass *= (1 - cliff) * (1 - snow) * (1 - beach);
+  for (const place of LANDMARKS) {
+    const d = Math.hypot(x - place.x, z - place.z) + fine * 5;
+    if (d < 20 && place.id !== 'bough' && place.id !== 'whale') {
+      const worn = smoothstep(19, 11, d);
+      blend(out, region.mesa > 0.5 ? PALE : DIRT, worn * 0.7);
+      grass *= 1 - worn;
+    }
+  }
+  const trail = smoothstep(2.6, 1.1, terrain.trailAt(x, z) + fine * 0.7) * (h > 0 ? 1 : 0);
+  blend(out, TRACK, trail * 0.9);
+  const road = smoothstep(4.6, 3.2, terrain.roadAt(x, z) + fine * 0.8) * (h > 0 ? 1 : 0);
+  blend(out, DIRT, road);
+  grass *= 1 - Math.max(road, trail);
+  const shade = 0.93 + 0.14 * fine;
+  out[0] *= shade; out[1] *= shade; out[2] *= shade;
+  out[3] = clamp(grass, 0, 1);
+  return out;
+}
+
+/** The whole island painted top-down: RGB is colour, A is how much grass grows there. */
+export function paintIsland(terrain) {
+  const pixels = new Uint8ClampedArray(PAINT_SIZE * PAINT_SIZE * 4);
+  const out = [0, 0, 0, 0];
+  for (let j = 0; j < PAINT_SIZE; j += 1) {
+    for (let i = 0; i < PAINT_SIZE; i += 1) {
+      paintAt(terrain, ((i + 0.5) / PAINT_SIZE) * 2 * WORLD_HALF - WORLD_HALF, ((j + 0.5) / PAINT_SIZE) * 2 * WORLD_HALF - WORLD_HALF, out);
+      const k = (j * PAINT_SIZE + i) * 4;
+      pixels[k] = out[0]; pixels[k + 1] = out[1]; pixels[k + 2] = out[2]; pixels[k + 3] = out[3] * 255;
+    }
+  }
+  return pixels;
+}

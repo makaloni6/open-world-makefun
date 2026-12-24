@@ -1,134 +1,75 @@
-// Boot and the one loop: input is read every frame, the world advances in fixed 1/60 s steps
-// (several in a slow frame, none in a fast one), and the renderer paints what is there. The game
-// moves between four screens: title, play, paused and game over.
-//
-// ?seed=N fixes the falling pattern. ?shot=start|play|end (with &seed=N) stages that scene
-// instead of running the loop, paints it twice and sets window.__shotReady for a screenshot.
-import { BEST_KEY, LIVES, STEP } from './config.js';
-import { createRandom } from './random.js';
-import { createWorld, EVENT_HIT, EVENT_OVER } from './world.js';
-import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
-import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
-import { stageShot } from './shots.js';
+// Starts Kindlemoor: raise the island, open the renderer, wire up the buttons and run the clock.
+import { Input } from './core/input.js';
+import { buildIsland } from './world/island.js';
+import { paintIsland } from './world/surface.js';
+import { Renderer } from './render/renderer.js';
+import { Game } from './play/game.js';
+import { loadJourney } from './play/keepsake.js';
+import { ChartScreen } from './ui/chartScreen.js';
+import { Hud } from './ui/hud.js';
+import { IslandMap } from './ui/islandMap.js';
 
-/** The longest frame the loop catches up on; a longer stall (a hidden tab) is dropped, not replayed. */
-const MAX_FRAME = 0.25;
+const byId = (id) => document.getElementById(id);
+const MINIMAP_SECONDS = 1 / 20;
 
-const params = new URLSearchParams(window.location.search);
-const shot = params.get('shot');
-const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
-const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() * 4294967296);
-
-const canvas = document.getElementById('game');
-const status = document.getElementById('status');
-const world = createWorld(createRandom(seed));
-const renderer = createRenderer(canvas);
-
-function readBest() {
-  try {
-    return Number.parseInt(window.localStorage.getItem(BEST_KEY) ?? '0', 10) || 0;
-  } catch {
-    return 0;
-  }
-}
-
-function saveBest(value) {
-  try {
-    window.localStorage.setItem(BEST_KEY, String(value));
-  } catch {
-    // Storage can be off (private windows): the best score then lasts this visit only.
-  }
-}
-
-function runShot(name) {
-  const scene = stageShot(name, world);
-  let painted = 0;
-  function paint() {
-    renderer.draw(world.state, scene.screen, scene.best);
-    painted += 1;
-    if (painted < 2) requestAnimationFrame(paint);
-    else window.__shotReady = true;
-  }
-  requestAnimationFrame(paint);
-}
-
-function runGame() {
-  const input = createInput(canvas);
-  let screen = SCREEN_TITLE;
-  let best = readBest();
-  let accumulator = 0;
-  let last = performance.now();
-
-  // Screen readers (and anyone watching the page's text) hear the screen changes and each hit.
-  function announce(message) {
-    status.textContent = message;
-  }
-
-  function startGame() {
-    world.reset();
-    accumulator = 0;
-    screen = SCREEN_PLAY;
-    announce(`Playing. ${LIVES} lives.`);
-  }
-
-  function endGame() {
-    screen = SCREEN_OVER;
-    if (world.state.score > best) {
-      best = world.state.score;
-      saveBest(best);
-    }
-    announce(`Game over. Score ${world.state.score}. Best ${best}.`);
-  }
-
-  function handleActions() {
-    const actions = input.takeActions();
-    if (actions & ACTION_CONFIRM && (screen === SCREEN_TITLE || screen === SCREEN_OVER)) startGame();
-    else if (actions & ACTION_PAUSE && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
-    } else if (actions & (ACTION_PAUSE | ACTION_CONFIRM) && screen === SCREEN_PAUSED) {
-      screen = SCREEN_PLAY;
-      announce('Playing.');
-    }
-  }
-
-  function step() {
-    if (screen === SCREEN_TITLE) {
-      world.step(STEP, 0, true);
-      return;
-    }
-    const events = world.step(STEP, input.direction(), false);
-    if (events & EVENT_OVER) endGame();
-    else if (events & EVENT_HIT) announce(world.state.lives === 1 ? 'Hit. 1 life left.' : `Hit. ${world.state.lives} lives left.`);
-  }
-
-  function frame(now) {
-    requestAnimationFrame(frame);
-    accumulator += Math.min((now - last) / 1000, MAX_FRAME);
-    last = now;
-    handleActions();
-    if (screen === SCREEN_TITLE || screen === SCREEN_PLAY) {
-      while (accumulator >= STEP && (screen === SCREEN_TITLE || screen === SCREEN_PLAY)) {
-        step();
-        accumulator -= STEP;
-      }
-    } else {
-      accumulator = 0;
-    }
-    renderer.draw(world.state, screen, best);
-  }
-
-  // Leaving the tab pauses a running game rather than letting blocks fall unseen.
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
-    }
+function wireButtons(game) {
+  const click = (id, action) => byId(id).addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    game.sound.wake();
+    action();
   });
-
-  announce('Block Dodger. Press Space or click to start.');
-  requestAnimationFrame(frame);
+  const showMute = () => { byId('mute').textContent = `Sound: ${game.sound.muted ? 'off' : 'on'}`; };
+  byId('resume').hidden = !loadJourney();
+  click('begin', () => game.startNew());
+  click('resume', () => game.resume());
+  click('unpause', () => game.setScene('playing'));
+  click('mute', () => { game.toggleMute(); showMute(); });
+  click('refuge', () => { game.returnToRefuge('Back at the lamp', 'Your flame is full again'); game.setScene('playing'); });
+  click('restart', () => game.startNew());
+  click('again', () => game.startNew());
+  click('roam', () => { game.camera.snapTo(game.traveller); game.setScene('playing'); });
+  byId('world').addEventListener('click', () => { if (game.scene === 'playing') game.input.capture(); });
+  game.input.onUnlock = () => { if (game.scene === 'playing') game.setScene('paused'); };
+  new MutationObserver(() => {
+    if (game.scene === 'paused') showMute();
+    if (game.scene === 'ending') byId('ending-ledger').innerHTML = game.summary().map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('');
+  }).observe(document.body, { attributeFilter: ['class'] });
 }
 
-if (shot) runShot(shot);
-else runGame();
+function start() {
+  const canvas = byId('world');
+  const island = buildIsland();
+  const painting = paintIsland(island.terrain);
+  const renderer = new Renderer(canvas, island.terrain, painting);
+  const game = new Game({ island, renderer, input: new Input(canvas), hud: new Hud() });
+  const map = new IslandMap(island.terrain, painting);
+  const chart = new ChartScreen(game, map);
+  game.onChart = () => chart.refresh();
+  wireButtons(game);
+  window.kindlemoor = game;
+
+  let last = performance.now(), sinceMinimap = 1;
+  const tick = (now) => {
+    const dt = Math.min((now - last) / 1000, 0.25);
+    last = now;
+    game.frame(dt);
+    sinceMinimap += dt;
+    if (sinceMinimap > MINIMAP_SECONDS && (game.scene === 'playing' || game.scene === 'talk')) {
+      sinceMinimap = 0;
+      map.drawMinimap(byId('minimap'), game);
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+// Let the loading line paint before the island is raised.
+requestAnimationFrame(() => setTimeout(() => {
+  try {
+    start();
+  } catch (error) {
+    document.body.className = '';
+    byId('trouble').textContent = `Kindlemoor could not start. ${error.message}`;
+    throw error;
+  }
+}, 30));

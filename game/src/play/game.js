@@ -485,7 +485,7 @@ export class Game {
       return;
     }
     const { wayfinder } = this.island;
-    this.routes = goal && { road: wayfinder.route(x, z, ...goal, 'road'), trail: wayfinder.route(x, z, ...goal, 'trail') };
+    this.routes = goal && wayfinder.compare(x, z, ...goal);
     this.layTrail();
   }
 
@@ -520,7 +520,7 @@ export class Game {
     const { road, trail } = this.routes;
     const main = this.routes[this.routeMode], other = this.routeMode === 'road' ? trail : road;
     const lines = [{ points: main.points }];
-    if (full && Math.abs(road.length - trail.length) > 25) lines.unshift({ points: other.points, dashed: true, faint: true });
+    if (full && road !== trail) lines.unshift({ points: other.points, dashed: true, faint: true });
     return lines;
   }
 

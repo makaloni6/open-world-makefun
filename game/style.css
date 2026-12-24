@@ -118,7 +118,7 @@ button:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
 .chart-task b { display: block; font: 700 18.5px var(--serif); }
 .chart-task.active { border-color: var(--ember); background: rgba(255, 180, 60, 0.17); }
 .chart-task.done { opacity: 0.75; }
-.chart-task.done b::after { content: "  lit"; color: var(--ember); font: 700 14px var(--sans); }
+.chart-task.done b::after { content: "lit"; margin-left: 9px; color: var(--ember); font: 700 14px var(--sans); }
 .chart-task.shut { opacity: 0.45; cursor: default; }
 .chart-task em { font-style: normal; color: var(--ember); font-variant-numeric: tabular-nums; }
 #chart-key { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; font-size: 14px; color: var(--soft); margin: 13px 0 4px; }

@@ -88,7 +88,7 @@ export class Renderer {
     const frame = {
       ...camera, aspect, viewProjection, shadowMatrix,
       planes: frustumPlanes(viewProjection), shadowPlanes: frustumPlanes(shadowMatrix),
-      time: scene.time, dawn: scene.dawn, litCircles: this.litCircles,
+      time: scene.time, dawn: scene.dawn, litCircles: this.litCircles, quality: this.quality,
     };
 
     // The shadow map must not stay bound for reading while it is drawn into.

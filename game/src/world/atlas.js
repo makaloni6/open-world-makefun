@@ -21,14 +21,14 @@ export const LANDMARKS = [
 
 export const landmarkById = (id) => LANDMARKS.find((l) => l.id === id);
 
-/** The six lamps. (bx, bz) is where you stand to light one; `flame` is how high its fire burns above the ground. */
+/** The six lamps. (bx, bz) is where you stand to light one; `reach` is how far its light gives colour back. */
 export const BEACONS = [
-  { id: 'windmill', bx: -138, bz: 436, reach: 330, flame: 31, tint: [1.0, 0.72, 0.3] },
-  { id: 'bough', bx: -428, bz: -10, reach: 350, flame: 58, tint: [0.62, 1.0, 0.45] },
-  { id: 'colossus', bx: 432, bz: -50, reach: 350, flame: 38, tint: [1.0, 0.5, 0.25] },
-  { id: 'gullstone', bx: 548, bz: 582, reach: 370, flame: 44, tint: [0.45, 0.85, 1.0] },
-  { id: 'hollowhorn', bx: -34, bz: -455, reach: 350, flame: 23, tint: [0.8, 0.7, 1.0] },
-  { id: 'spire', bx: 0, bz: 22, reach: 1500, flame: 104, tint: [1.0, 0.85, 0.5] },
+  { id: 'windmill', bx: -138, bz: 436, reach: 390, tint: [1.0, 0.72, 0.3] },
+  { id: 'bough', bx: -428, bz: -10, reach: 410, tint: [0.62, 1.0, 0.45] },
+  { id: 'colossus', bx: 432, bz: -50, reach: 410, tint: [1.0, 0.5, 0.25] },
+  { id: 'gullstone', bx: 548, bz: 582, reach: 420, tint: [0.45, 0.85, 1.0] },
+  { id: 'hollowhorn', bx: -34, bz: -455, reach: 410, tint: [0.8, 0.7, 1.0] },
+  { id: 'spire', bx: 0, bz: 22, reach: 1500, tint: [1.0, 0.85, 0.5] },
 ];
 
 export const LAKE_RADIUS = 150;

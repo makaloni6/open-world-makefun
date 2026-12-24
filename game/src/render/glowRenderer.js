@@ -77,7 +77,7 @@ void main() {
   float edge = smoothstep(1.0, 0.82, abs(vSide));
   float fade = smoothstep(1.5, 7.0, vAlong) * smoothstep(210.0, 120.0, distance(vPosition, uEye));
   float strength = (mark * 0.95 + 0.16) * edge * fade;
-  outColour = vec4(mix(vec3(2.6, 1.05, 0.12), vec3(3.2, 1.9, 0.5), mark), strength);
+  outColour = vec4(mix(vec3(2.3, 0.62, 0.05), vec3(3.4, 1.35, 0.16), mark), strength);
 }`;
 
 export class GlowRenderer {

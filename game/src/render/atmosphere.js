@@ -47,7 +47,7 @@ vec3 skyBase(vec3 d) {
   float up = clamp(d.y, 0.0, 1.0);
   vec3 zenith = mix(vec3(0.20, 0.27, 0.46), vec3(0.075, 0.26, 0.66), uDawn);
   vec3 middle = mix(vec3(0.44, 0.47, 0.62), vec3(0.30, 0.58, 0.86), uDawn);
-  vec3 horizon = mix(vec3(0.72, 0.66, 0.70), vec3(0.98, 0.80, 0.62), uDawn);
+  vec3 horizon = mix(vec3(0.66, 0.69, 0.80), vec3(1.0, 0.86, 0.70), uDawn);
   vec3 c = mix(horizon, middle, smoothstep(0.0, 0.20, up));
   c = mix(c, zenith, smoothstep(0.12, 0.75, up));
   float s = max(dot(d, uSun), 0.0);
@@ -78,16 +78,17 @@ vec3 daylight(vec3 albedo, vec3 n, float sun, float softness) {
 }
 
 // Everything solid ends here: drain unlit country to grey, then lay distance over it.
-vec3 intoTheAir(vec3 colour, vec3 p, float glow) {
+// Glow is light of its own; vivid things keep their colour even in the Grey.
+vec3 intoTheAir(vec3 colour, vec3 p, float glow, float vivid) {
   float lit = restored(p.xz);
   float grey = dot(colour, vec3(0.30, 0.55, 0.15));
-  vec3 drained = mix(vec3(grey) * vec3(0.84, 0.88, 1.02), colour, 0.16);
-  colour = mix(drained, colour, max(lit, glow));
+  vec3 drained = mix(vec3(grey) * vec3(0.78, 0.84, 1.04), colour, 0.16);
+  colour = mix(drained, colour, max(lit, max(glow, vivid)));
   colour += vec3(1.6, 1.0, 0.45) * waveFront(p.xz) * 0.55;
   vec3 ray = p - uEye;
   float distanceAway = length(ray);
   vec3 direction = ray / max(distanceAway, 0.001);
-  float thickness = distanceAway * mix(0.00080, 0.00052, max(lit, uDawn * 0.6)) * mix(1.25, 0.72, smoothstep(0.0, 130.0, p.y));
+  float thickness = distanceAway * mix(0.00062, 0.00040, max(lit, uDawn * 0.6)) * mix(1.25, 0.72, smoothstep(0.0, 130.0, p.y));
   float haze = 1.0 - exp(-thickness * sqrt(min(thickness, 1.6)) * 1.35);
   vec3 air = skyBase(normalize(vec3(direction.x, max(direction.y, 0.015), direction.z)));
   return mix(colour, air, clamp(haze, 0.0, 0.97) * (1.0 - glow * 0.6));

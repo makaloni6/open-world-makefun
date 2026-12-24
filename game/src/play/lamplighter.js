@@ -13,7 +13,7 @@ export class Lamplighter {
     this.parts = Object.fromEntries(Object.entries({ ...lamplighterParts(), kite: kiteWing() }).map(([k, m]) => [k, props.upload(m)]));
     this.models = {};
     for (const [name, mesh] of [['body', 'body'], ['head', 'head'], ['legL', 'leg'], ['legR', 'leg'], ['armL', 'arm'], ['armR', 'arm'], ['tail', 'tail'], ['staff', 'staff'], ['kite', 'kite']]) {
-      this.models[name] = { mesh: this.parts[mesh], matrix: compose(0, 0, 0) };
+      this.models[name] = { mesh: this.parts[mesh], matrix: compose(0, 0, 0), vivid: 1 };
     }
     this.place(0, 0, 0, 0);
     this.breath = 1;
@@ -171,7 +171,7 @@ export class Lamplighter {
     joint(m.armL, 0.32, 1.42, 0, 0, hanging ? -2.7 : sitting ? -1.0 : paddle || swing * 0.9, 0.16);
     joint(m.armR, -0.32, 1.42, 0, 0, hanging ? -2.7 : sitting ? -0.9 : paddle ? -paddle - 3.2 : -0.62 - swing * 0.18, -0.12);
     joint(m.staff, -0.38, sitting ? 1.0 : 1.16 + Math.abs(swing) * 0.05, sitting ? -0.32 : 0.3, 0, hanging || paddle ? 1.2 : 0.06 + swing * 0.08, 0);
-    joint(m.tail, 0.05, 1.5, -0.2, Math.sin(time * 2.3) * 0.25, 1.05 - clamp(this.speed / 9, 0, 1) * 0.95 + Math.sin(time * 6 + 1) * 0.1);
+    joint(m.tail, 0.05, 1.5, -0.2, Math.sin(time * 2.3) * 0.25, -1.15 + clamp(this.speed / 9, 0, 1) * 0.95 + Math.sin(time * 6 + 1) * 0.1);
     joint(m.kite, 0, 2.25, 0.1, 0, -0.65, 0);
     m.kite.hidden = this.mode !== 'glide';
     const flame = m.staff.matrix;

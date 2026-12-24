@@ -43,7 +43,7 @@ void main() {
   vec2 lean = vec2(softNoise((vPosition.xz + vec2(e, 0)) * 1.7) - softNoise((vPosition.xz - vec2(e, 0)) * 1.7), softNoise((vPosition.xz + vec2(0, e)) * 1.7) - softNoise((vPosition.xz - vec2(0, e)) * 1.7));
   n = normalize(n - vec3(lean.x, 0.0, lean.y) * 0.35 * close);
   vec3 colour = daylight(albedo, n, sunlight(vPosition, n), 0.12);
-  outColour = vec4(intoTheAir(colour, vPosition, 0.0), 1.0);
+  outColour = vec4(intoTheAir(colour, vPosition, 0.0, 0.0), 1.0);
 }`;
 
 const SHADOW_VERTEX = `

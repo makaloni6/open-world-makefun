@@ -77,13 +77,13 @@ void main() {
   float glint = pow(max(dot(bounce, uSun), 0.0), 220.0);
   colour += vec3(3.2, 2.3, 1.4) * glint;
   float sparkle = smoothstep(0.80, 0.95, softNoise(p * 1.1 + uTime * 0.7) * softNoise(p * 1.9 - uTime * 0.5) * 1.9);
-  colour += vec3(1.0, 0.9, 0.75) * sparkle * 0.35 * calm;
+  colour += vec3(1.0, 0.9, 0.75) * sparkle * 0.10 * calm;
   float lap = sin(depth * 5.5 - uTime * 1.6 + softNoise(p * 0.35) * 5.0) * 0.5 + 0.5;
   float foam = smoothstep(1.15, 0.05, depth) * smoothstep(0.35, 0.8, lap * 0.6 + softNoise(p * 1.6 + uTime * 0.2) * 0.6);
   foam = max(foam, smoothstep(0.22, 0.0, depth) * 0.85);
   colour = mix(colour, vec3(1.05, 1.02, 0.98), foam * 0.85);
   float alpha = clamp(smoothstep(-0.05, 2.6, depth) * 0.55 + 0.42 + fresnel * 0.4 + foam, 0.0, 0.98);
-  outColour = vec4(intoTheAir(colour, vPosition, 0.0), alpha);
+  outColour = vec4(intoTheAir(colour, vPosition, 0.0, 0.0), alpha);
 }`;
 
 export class SkyWaterRenderer {

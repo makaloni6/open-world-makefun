@@ -30,7 +30,7 @@ export class IslandMap {
     this.grey = document.createElement('canvas');
     this.grey.width = this.grey.height = SIZE;
     const c = this.grey.getContext('2d');
-    c.filter = 'grayscale(0.92) brightness(0.74) contrast(0.86)';
+    c.filter = 'grayscale(0.9) brightness(0.82) contrast(0.9)';
     c.drawImage(this.colour, 0, 0);
     this.sheet = document.createElement('canvas');
     this.sheet.width = this.sheet.height = SIZE;
@@ -118,7 +118,7 @@ export class IslandMap {
     const at = (x, z) => [((x - cx) / across + 0.5) * size, ((z - cz) / across + 0.5) * size];
     const [ox, oy] = at(-WORLD_HALF, -WORLD_HALF);
     const wide = ((WORLD_HALF * 2) / across) * size;
-    c.fillStyle = game.lamps.restoredAt(cx, cz) > 0.5 ? '#2a7296' : '#4e6472';
+    c.fillStyle = game.lamps.restoredAt(cx, cz) > 0.5 ? '#2a7296' : '#5b6a72';
     c.fillRect(0, 0, size, size);
     c.imageSmoothingQuality = 'high';
     c.drawImage(this.current(game.lamps, game.island.terrain.causeway), ox, oy, wide, wide);
@@ -191,10 +191,10 @@ export class IslandMap {
       }
       c.restore();
       if (full && known) {
-        const below = y + r + 20 * ink;
-        c.font = `700 ${22 * ink}px Georgia, "Liberation Serif", serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        const below = y + r + 21 * ink;
+        c.font = `700 ${26 * ink}px Georgia, "Liberation Serif", serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.lineWidth = 6 * ink; c.lineJoin = 'round'; c.strokeStyle = 'rgba(20,28,38,0.86)'; c.fillStyle = '#fff4dc';
-        c.strokeText(place.name, clamp(x, 130 * ink, size - 130 * ink), below); c.fillText(place.name, clamp(x, 130 * ink, size - 130 * ink), below);
+        c.strokeText(place.name, clamp(x, 165 * ink, size - 165 * ink), below); c.fillText(place.name, clamp(x, 165 * ink, size - 165 * ink), below);
       }
     }
   }
@@ -262,7 +262,7 @@ export class IslandMap {
     const goal = game.goal();
     if (goal && !game.journey.lamps.list.some((l) => l.x === goal[0] && l.z === goal[1])) this.drawGoal(c, ...at(...goal), 1.8);
     this.drawTraveller(c, ...at(game.traveller.x, game.traveller.z), game.traveller.yaw, 1.7);
-    this.drawRose(c, inner - 96, inner - 110);
+    this.drawRose(c, 98, 130);
     const bar = (200 / across) * inner;
     c.fillStyle = '#fff4dc'; c.strokeStyle = '#1b2735'; c.lineWidth = 3;
     c.fillRect(38, inner - 46, bar, 9); c.strokeRect(38, inner - 46, bar, 9);

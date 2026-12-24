@@ -91,8 +91,8 @@ export class Hud {
     let route = '';
     if (routes) {
       const main = routes[game.routeMode], other = routes[game.routeMode === 'road' ? 'trail' : 'road'];
-      const differs = Math.abs(main.length - other.length) > 25;
-      route = `<strong>${metres(main.length)}</strong><span>by ${game.routeMode}</span>`;
+      const differs = main !== other;
+      route = `<strong>${metres(main.length)}</strong><span>by ${differs ? game.routeMode : 'road'}</span>`;
       if (differs) route += `<span class="other"><kbd>T</kbd>${metres(other.length)} by ${game.routeMode === 'road' ? 'trail' : 'road'}</span>`;
     }
     setHtml(byId('task-route'), route);

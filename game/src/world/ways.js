@@ -5,6 +5,7 @@ import { clamp, smoothstep } from '../core/math.js';
 
 const SAMPLE_STEP = 4;
 const DECK_HEIGHT = 6.4;
+const OFF_PATH = 2.6;
 export const HALF_WIDTH = { road: 3.6, trail: 1.5, causeway: 4.2, sea: 0 };
 
 function catmull(p0, p1, p2, p3, t) {
@@ -179,6 +180,7 @@ export class Wayfinder {
       way.samples.forEach((s, i) => {
         const p = snapped.get(i);
         const id = p ? nodeFor({ x: p[0], z: p[1] }, true) : nodeFor(s, false);
+        if (way.kind === 'causeway' && i > 0) this.nodes[id].causeway = true;
         if (way.kind !== 'sea') this.nodes[id].dry = this.nodes[id].dry || way.kind !== 'causeway';
         if (before >= 0) {
           const length = Math.hypot(this.nodes[id].x - this.nodes[before].x, this.nodes[id].z - this.nodes[before].z);
@@ -201,20 +203,19 @@ export class Wayfinder {
     return link.length;
   }
 
-  /** Cost-to-goal from every node, by Dijkstra from the node nearest the goal. */
+  /** Cost-to-goal from every node, worked outward from the goal. */
   field(goalX, goalZ, mode) {
     const key = `${Math.round(goalX)},${Math.round(goalZ)},${mode}`;
     const hit = this.cache.get(key);
     if (hit) return hit;
     const cost = new Float64Array(this.nodes.length).fill(Infinity);
     const next = new Int32Array(this.nodes.length).fill(-1);
-    let start = 0, bestDistance = Infinity;
+    // Every node can be where you leave the path and strike out for the goal; walking off the path costs more.
     this.nodes.forEach((n, i) => {
-      const d = Math.hypot(n.x - goalX, n.z - goalZ);
-      if (d < bestDistance) { bestDistance = d; start = i; }
+      if (!this.causewayOpen && n.causeway) return;
+      cost[i] = Math.hypot(n.x - goalX, n.z - goalZ) * OFF_PATH;
     });
-    cost[start] = 0;
-    const open = [start];
+    const open = this.nodes.map((_, i) => i).filter((i) => cost[i] < Infinity);
     while (open.length > 0) {
       let at = 0;
       for (let i = 1; i < open.length; i += 1) if (cost[open[i]] < cost[open[at]]) at = i;
@@ -224,7 +225,6 @@ export class Wayfinder {
       for (const link of this.nodes[id].links) {
         const c = cost[id] + this.cost(link, mode);
         if (c < cost[link.to]) {
-          if (cost[link.to] === Infinity) open.push(link.to);
           cost[link.to] = c;
           next[link.to] = id;
           if (!open.includes(link.to)) open.push(link.to);
@@ -245,16 +245,23 @@ export class Wayfinder {
     const { cost, next } = this.field(goalX, goalZ, mode);
     let best = -1, bestCost = Infinity;
     this.nodes.forEach((n, i) => {
-      const c = Math.hypot(n.x - x, n.z - z) * 2.2 + cost[i];
+      const c = Math.hypot(n.x - x, n.z - z) * OFF_PATH + cost[i];
       if (c < bestCost) { bestCost = c; best = i; }
     });
-    if (best < 0) return direct;
+    if (best < 0 || straight * OFF_PATH < bestCost) return direct;
     const points = [[x, z]];
     for (let id = best; id >= 0; id = next[id]) points.push([this.nodes[id].x, this.nodes[id].z]);
     points.push([goalX, goalZ]);
     let length = 0;
     for (let i = 1; i < points.length; i += 1) length += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
     return { points, length };
+  }
+
+  /** Both ways of getting there. Where no trail saves any distance worth having, both are the road. */
+  compare(x, z, goalX, goalZ) {
+    const road = this.route(x, z, goalX, goalZ, 'road');
+    const trail = this.route(x, z, goalX, goalZ, 'trail');
+    return { road, trail: trail.length < road.length - 25 ? trail : road };
   }
 
   /** The nearest point on dry road, for calling a vehicle. */

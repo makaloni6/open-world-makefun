@@ -26,8 +26,8 @@ export class ChartScreen {
       if (open) {
         const { x, z } = game.traveller;
         const at = game.journey.target(x, z, task.id);
-        const road = game.island.wayfinder.route(x, z, at[0], at[1], 'road').length, trail = game.island.wayfinder.route(x, z, at[0], at[1], 'trail').length;
-        note += `<br><em>${metres(road)}</em> by road${Math.abs(road - trail) > 25 ? `, <em>${metres(trail)}</em> by trail` : ''}`;
+        const { road, trail } = game.island.wayfinder.compare(x, z, at[0], at[1]);
+        note += `<br><em>${metres(road.length)}</em> by road${road !== trail ? `, <em>${metres(trail.length)}</em> by trail` : ''}`;
       } else if (!done) note = task.id === 'spire' ? 'Opens when the outer lamps burn' : 'Opens after First Flame';
       button.innerHTML = `<b>${task.title}</b>${note}`;
       if (open) button.addEventListener('click', () => {

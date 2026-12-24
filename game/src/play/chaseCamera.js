@@ -2,7 +2,7 @@
 // moving vehicle, and never sinks into a hill or a tower.
 import { clamp, cross3, ease, easeAngle, lookAt, normalize3 } from '../core/math.js';
 
-const DISTANCE = { walk: 6.6, swim: 7, glide: 11, rover: 12.5, skiff: 11.5 };
+const DISTANCE = { walk: 7.4, swim: 7, glide: 11, rover: 12.5, skiff: 11.5 };
 
 export class ChaseCamera {
   constructor() {
@@ -79,7 +79,7 @@ export class ChaseCamera {
     }
     eye[1] = Math.max(eye[1], Math.min(floor, this.focus[1] + 14));
     if (this.shake > 0) eye[1] += Math.sin(performance.now() * 0.05) * this.shake * 0.12;
-    this.aim(eye, [this.focus[0], this.focus[1] + reach * 0.055, this.focus[2]]);
+    this.aim(eye, [this.focus[0], this.focus[1] + reach * 0.12, this.focus[2]]);
   }
 
   aim(eye, target) {

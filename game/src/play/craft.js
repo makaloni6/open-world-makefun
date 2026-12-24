@@ -19,10 +19,10 @@ export class Windrover {
     const parts = windroverParts();
     this.kind = 'rover';
     this.name = 'Windrover';
-    this.hull = { mesh: props.upload(parts.hull), matrix: compose(0, 0, 0) };
+    this.hull = { mesh: props.upload(parts.hull), matrix: compose(0, 0, 0), vivid: 0.8 };
     const wheel = props.upload(parts.wheel);
-    this.wheels = [[-1.42, 0.56, -0.85], [1.42, 0.56, -0.85], [0, 0.5, 1.95]].map((at) => ({ at, model: { mesh: wheel, matrix: compose(0, 0, 0) } }));
-    this.sail = { mesh: props.upload(parts.sail), matrix: compose(0, 0, 0) };
+    this.wheels = [[-1.42, 0.56, -0.85], [1.42, 0.56, -0.85], [0, 0.5, 1.95]].map((at) => ({ at, model: { mesh: wheel, matrix: compose(0, 0, 0), vivid: 0.8 } }));
+    this.sail = { mesh: props.upload(parts.sail), matrix: compose(0, 0, 0), vivid: 0.8 };
     this.models = [this.hull, this.sail, ...this.wheels.map((w) => w.model)];
     this.seatAt = [0, 0.18, -0.55];
     this.available = false;
@@ -112,7 +112,7 @@ export class Skiff {
   constructor(props, mesh, dock) {
     this.kind = 'skiff';
     this.name = 'Skiff';
-    this.model = { mesh: mesh ?? props.upload(skiffModel()), matrix: compose(0, 0, 0) };
+    this.model = { mesh: mesh ?? props.upload(skiffModel()), matrix: compose(0, 0, 0), vivid: 0.8 };
     this.models = [this.model];
     this.seatAt = [0, -0.35, -1.2];
     this.available = true;

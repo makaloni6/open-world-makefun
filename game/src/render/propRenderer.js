@@ -44,7 +44,7 @@ in vec3 vPosition;
 in vec3 vNormal;
 in vec4 vColour;
 in float vSoft;
-uniform float uFlash;
+uniform float uVivid;
 out vec4 outColour;
 void main() {
   vec3 n = normalize(vNormal);
@@ -54,8 +54,7 @@ void main() {
   vec3 view = normalize(uEye - vPosition);
   colour += vColour.rgb * pow(1.0 - max(dot(n, view), 0.0), 3.0) * 0.35 * mix(0.4, 1.0, sun);
   colour = mix(colour, vColour.rgb * 3.4, vColour.a);
-  colour += uFlash * vec3(0.7, 0.45, 0.2);
-  outColour = vec4(intoTheAir(colour, vPosition, max(vColour.a, uFlash)), 1.0);
+  outColour = vec4(intoTheAir(colour, vPosition, vColour.a, uVivid), 1.0);
 }`;
 
 const SHADOW_VERTEX = `uniform mat4 uViewProjection;
@@ -137,7 +136,7 @@ export class PropRenderer {
       const radius = model.mesh.radius * Math.hypot(m[0], m[1], m[2]);
       if (Math.hypot(x - eye[0], z - eye[2]) - radius > limit || !sphereVisible(planes, x, y, z, radius)) continue;
       gl.uniformMatrix4fv(at.uModel, false, m);
-      if (at.uFlash) gl.uniform1f(at.uFlash, model.flash ?? 0);
+      if (at.uVivid) gl.uniform1f(at.uVivid, model.vivid ?? 0);
       gl.bindVertexArray(model.mesh.single);
       gl.drawArrays(gl.TRIANGLES, 0, model.mesh.count);
     }
@@ -150,7 +149,7 @@ export class PropRenderer {
     bindAtmosphere(gl, at, frame);
     this.drawModels(at, frame.planes, models, frame.eye, 3000);
     gl.uniformMatrix4fv(at.uModel, false, this.still);
-    gl.uniform1f(at.uFlash, 0);
+    gl.uniform1f(at.uVivid, 0);
     this.drawCrowds(frame.planes, frame.eye, 3000);
   }
 

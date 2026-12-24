@@ -42,7 +42,7 @@ export class Townsfolk {
     this.terrain = terrain;
     this.people = FOLK.map((f) => {
       const [x, z] = f.at;
-      return { ...f, x, z, y: terrain.heightAt(x, z), yaw: random() * 6, home: random() * 6, next: 0, model: { mesh: props.upload(townsperson(f.coat, f.hat, f.elder)), matrix: compose(0, 0, 0) } };
+      return { ...f, x, z, y: terrain.heightAt(x, z), yaw: random() * 6, home: random() * 6, next: 0, model: { mesh: props.upload(townsperson(f.coat, f.hat, f.elder)), matrix: compose(0, 0, 0), vivid: 0.65 } };
     });
     const wool = props.upload(sheep());
     this.sheep = [];

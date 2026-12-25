@@ -1,13 +1,15 @@
-// Starts Kindlemoor: raise the island, open the renderer, wire up the buttons and run the clock.
-import { Input } from './core/input.js';
+// Kindlemoor: The Lamplighter's Road. One seamless island, 1.6 km across, to cross on foot, by windrover (a land-sail
+// cart), by skiff or by kitewing. Six great lamps to light, twelve landmarks, twenty-four hidden sparks, ten residents,
+// one map that agrees with the ground, and an autosave. This file starts it all and runs the clock.
+import { Game } from './play/game.js';
 import { buildIsland } from './world/island.js';
+import { ChartScreen } from './ui/chartScreen.js';
+import { IslandMap } from './ui/islandMap.js';
+import { Hud } from './ui/hud.js';
+import { loadJourney } from './play/keepsake.js';
+import { Input } from './core/input.js';
 import { paintIsland } from './world/surface.js';
 import { Renderer } from './render/renderer.js';
-import { Game } from './play/game.js';
-import { loadJourney } from './play/keepsake.js';
-import { ChartScreen } from './ui/chartScreen.js';
-import { Hud } from './ui/hud.js';
-import { IslandMap } from './ui/islandMap.js';
 
 const byId = (id) => document.getElementById(id);
 const MINIMAP_SECONDS = 1 / 20;

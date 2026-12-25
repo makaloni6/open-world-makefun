@@ -1,20 +1,20 @@
 // The game itself: owns the island, the traveller, the craft and the journey, and runs them frame by frame.
+import { Journey, QUEST } from './journey.js';
+import { GreatLamps, Lantern, WaysideLamps } from './lamps.js';
+import { Discoveries } from './discoveries.js';
+import { Townsfolk } from './townsfolk.js';
+import { findFooting, Skiff, windAt, Windrover } from './craft.js';
+import { Lamplighter } from './lamplighter.js';
+import { ChaseCamera } from './chaseCamera.js';
+import { forgetJourney, loadJourney, saveJourney } from './keepsake.js';
 import { DOCKS, LANDMARKS } from '../world/atlas.js';
+import { clamp, compose, ease, multiply } from '../core/math.js';
+import { GLOW } from '../render/glowRenderer.js';
 import { bridgeModel, lampPost } from '../models/buildings.js';
 import { brazier } from '../models/landmarks.js';
 import { skiffModel } from '../models/travellers.js';
 import { MeshBuilder } from '../render/meshBuilder.js';
-import { GLOW } from '../render/glowRenderer.js';
-import { clamp, compose, ease, multiply } from '../core/math.js';
-import { ChaseCamera } from './chaseCamera.js';
-import { findFooting, Skiff, windAt, Windrover } from './craft.js';
-import { Discoveries } from './discoveries.js';
-import { Journey } from './journey.js';
-import { forgetJourney, loadJourney, saveJourney } from './keepsake.js';
-import { GreatLamps, Lantern, WaysideLamps } from './lamps.js';
-import { Lamplighter } from './lamplighter.js';
 import { Soundscape } from './soundscape.js';
-import { Townsfolk } from './townsfolk.js';
 
 const HOME = [2, 512, Math.PI];
 const ROVER_SHED = [-128, 451, 1.9];
@@ -46,7 +46,7 @@ export class Game {
 
   buildScenery() {
     const { props } = this.renderer;
-    const { terrain, landmarks, flora, items, lamps } = this.island;
+    const { terrain, landmarks, flora, items, verge, vergeItems, lamps } = this.island;
     this.fixtures = landmarks.map((l) => ({ mesh: props.upload(l.model), matrix: compose(l.place.x, l.place.height, l.place.z, l.yaw) }));
     this.moving = landmarks.flatMap((l) => l.moving.map((part) => ({ ...part, mesh: props.upload(part.model), matrix: compose(...part.at) })));
     for (const bridge of terrain.bridges) {
@@ -58,6 +58,7 @@ export class Game {
     brazier(b);
     this.brazierMesh = props.upload(b.build());
     for (const [kind, info] of Object.entries(flora)) props.addCrowd({ near: info.near, far: info.far, items: items[kind], reach: info.reach });
+    for (const [kind, info] of Object.entries(verge)) props.addCrowd({ near: info.near, far: info.far, items: vergeItems[kind], reach: info.reach, swapAt: 60 });
     props.addCrowd({ near: lampPost(), items: lamps.map((p) => [p.x, p.y, p.z, 1, p.yaw, 0, 0]), reach: 420 });
   }
 
@@ -79,7 +80,7 @@ export class Game {
     this.rover.available = false;
     this.rover.place(...ROVER_SHED, island.terrain);
     this.skiffs.forEach((s) => { s.swift = 1; s.place(s.dock.x, s.dock.z, s.dock.yaw); });
-    Object.assign(this, { craft: null, speech: null, waypoint: null, routes: null, routeMode: 'road', routeAge: 9, trailAge: 9, holding: 0, vista: 0, endingIn: 0, clock: 0, walked: 0, darkness: 0, saveIn: 6, dawn: 0 });
+    Object.assign(this, { craft: null, speech: null, waypoint: null, routes: null, routeMode: 'road', routeAge: 9, trailAge: 9, holding: 0, vista: 0, endingIn: 0, clock: 0, walked: 0, darkness: 0, saveIn: 6, dawn: 0, clearing: 0 });
     this.camera.snapTo(this.traveller);
     this.camera.pitch = 0.14;
   }
@@ -88,7 +89,7 @@ export class Game {
     forgetJourney();
     this.begin();
     this.setScene('playing');
-    this.hud.toast('Kindlemoor', 'Find Elder Maud on the village green');
+    this.hud.fanfare('Last night the six great lamps went out', QUEST, 'First, speak with Elder Maud on the village green.');
   }
 
   /** Pick up a saved journey. */
@@ -185,6 +186,7 @@ export class Game {
     if (this.craft) {
       this.craft.update(dt, idle, island, this.wind, events);
       this.carryRider();
+      traveller.breath = Math.min(1, traveller.breath + dt * 0.25);
     } else traveller.update(dt, idle, camera.yaw, island, this.lamps.updrafts(), events);
     this.walked += Math.hypot(traveller.x - before[0], traveller.z - before[1]);
     for (const other of [this.rover, ...this.skiffs]) if (other !== this.craft) other.update(dt, null, island, this.wind, []);
@@ -200,6 +202,8 @@ export class Game {
     camera.vista = this.vista;
     camera.update(dt, traveller, island);
     this.dawn = ease(this.dawn, this.journey.finished ? 1 : this.lamps.litCount * 0.15, 0.35, dt);
+    // The weather itself lifts while you stand in country that has its colour back.
+    this.clearing = ease(this.clearing, this.lamps.restoredAt(camera.eye[0], camera.eye[2]), 0.9, dt);
     this.fade = ease(this.fade, this.darkness > 0 ? 0 : 1, 5, dt);
     if (this.endingIn > 0 && (this.endingIn -= dt) <= 0) this.setScene('ending');
     if ((this.saveIn -= dt) < 0) {
@@ -211,7 +215,7 @@ export class Game {
 
   carryRider() {
     const { traveller, craft } = this;
-    Object.assign(traveller, { x: craft.x, z: craft.z, y: craft.y, yaw: craft.yaw, speed: Math.abs(craft.speed), mode: craft.kind, grounded: true });
+    Object.assign(traveller, { x: craft.x, z: craft.z, y: craft.y, yaw: craft.yaw, speed: Math.abs(craft.speed), mode: craft.kind, grounded: true, winded: false });
   }
 
   /** The lantern burns down in the open Grey; beside a wayside lamp it fills, and passing lights the lamp. */
@@ -610,7 +614,7 @@ export class Game {
     const showcase = this.scene === 'title';
     const lamps = showcase ? this.lamps.list.map((l) => ({ x: l.x, z: l.z, radius: l.reach })) : this.lamps.list;
     const models = [...this.fixtures, ...this.braziers, ...this.moving, ...this.folk.models, ...this.discoveries.models, ...this.rover.models, ...this.skiffs.flatMap((s) => s.models), ...Object.values(this.traveller.models)];
-    this.renderer.render(this.camera.lens([this.traveller.x, this.traveller.y, this.traveller.z]), { models, lamps, dawn: this.dawn, time: this.time, fade: this.fade });
+    this.renderer.render(this.camera.lens([this.traveller.x, this.traveller.y, this.traveller.z]), { models, lamps, dawn: Math.min(1, this.dawn + this.clearing * 0.45), time: this.time, fade: this.fade });
   }
 
   summary() {

@@ -38,9 +38,9 @@ vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59
 void main() {
   vec3 c = texture(uImage, vUv).rgb;
   c += texture(uBloomNear, vUv).rgb * 0.30 + texture(uBloomFar, vUv).rgb * 0.38;
-  c = film(c * 0.62);
+  c = film(c * 0.66);
   float l = dot(c, vec3(0.3, 0.59, 0.11));
-  c = mix(vec3(l), c, 1.05);
+  c = mix(vec3(l), c, 1.06);
   c = pow(max(c, 0.0), vec3(1.0 / 2.2));
   vec2 q = (vUv - 0.5) * vec2(uAspect * 0.75, 1.0);
   c *= 1.0 - dot(q, q) * 0.34;

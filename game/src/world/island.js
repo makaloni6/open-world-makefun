@@ -6,6 +6,8 @@ import { regionAt, Terrain } from './terrain.js';
 import { HALF_WIDTH, Wayfinder } from './ways.js';
 import { buildLandmark } from '../models/landmarks.js';
 import { buildFlora } from '../models/flora.js';
+import { buildVerge } from '../models/verge.js';
+import { dressVerges } from './verge.js';
 
 /** Round obstacles in a coarse grid, so asking "what am I touching?" stays cheap. */
 export class SolidIndex {
@@ -38,6 +40,11 @@ export class SolidIndex {
       const push = gap - d;
       body.x += (d > 0.001 ? dx / d : 1) * push;
       body.z += (d > 0.001 ? dz / d : 0) * push;
+      if (s.r < 1 && d > 0.001) {
+        // Slip round posts and trunks instead of stopping dead against them.
+        body.x += (dz / d) * push * 0.6;
+        body.z -= (dx / d) * push * 0.6;
+      }
       pushed = Math.max(pushed, push);
     }
     return pushed;
@@ -133,7 +140,9 @@ export function buildIsland() {
   const flora = buildFlora();
   const items = scatterFlora(terrain, solids, flora);
   const lamps = placeLamps(terrain, solids);
-  return { terrain, solids, landmarks, flora, items, lamps, wayfinder: new Wayfinder(terrain.ways, (x, z) => terrain.heightAt(x, z)) };
+  const verge = buildVerge();
+  const vergeItems = dressVerges(terrain, solids, verge);
+  return { terrain, solids, landmarks, flora, items, verge, vergeItems, lamps, wayfinder: new Wayfinder(terrain.ways, (x, z) => terrain.heightAt(x, z)) };
 }
 
 /** Keep a body on the map: beyond the shallows the current turns it back toward land. */

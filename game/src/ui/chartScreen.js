@@ -22,7 +22,7 @@ export class ChartScreen {
       const done = game.journey.isDone(task.id), open = game.journey.isOpen(task.id);
       const button = document.createElement('button');
       button.className = `chart-task${done ? ' done' : ''}${!open && !done ? ' shut' : ''}${open && task.id === game.journey.activeId && !game.waypoint ? ' active' : ''}`;
-      let note = task.region;
+      let note = open ? `${game.journey.instruction(task.id)}` : task.region;
       if (open) {
         const { x, z } = game.traveller;
         const at = game.journey.target(x, z, task.id);

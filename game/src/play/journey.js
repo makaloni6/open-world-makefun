@@ -1,48 +1,52 @@
 // The lamplighter's work: six tasks, one for each great lamp. The first is given, the next four may be done in any
 // order, and the last opens when the outer lamps burn. The state here is the only truth the HUD, map and trail read.
+// Every step says what to do (`text`), how (`hint`) and where the marker points (`place`).
 import { GLOWCAPS, LENS_AT } from '../world/atlas.js';
+
+/** Why you are here at all. Shown above every task until the last lamp burns. */
+export const QUEST = 'Bring colour back to the island';
 
 export const TASKS = [
   {
     id: 'windmill', title: 'First Flame', region: 'Candlewick Meadows',
     steps: [
-      { kind: 'talk', who: 'maud', text: 'Speak with Elder Maud on the green' },
-      { kind: 'kindle', text: 'Light the bowl at Wick Mill' },
+      { kind: 'talk', who: 'maud', text: 'Speak with Elder Maud', hint: 'She is waiting on the village green', place: 'Elder Maud' },
+      { kind: 'kindle', text: 'Light the lamp at Wick Mill', hint: 'Carry Maud\'s ember up Mill Lane', place: 'Wick Mill' },
     ],
     reward: 'windrover', rewardText: 'The WINDROVER is yours: a cart that sails on roads. Press H to whistle for it.',
   },
   {
     id: 'bough', title: 'The Bough That Sleeps', region: 'Mossgrave Wood',
     steps: [
-      { kind: 'gather', what: 'glowcaps', count: GLOWCAPS.length, text: 'Gather glowcaps around the Elder Bough' },
-      { kind: 'kindle', text: 'Feed the glowcaps to the bowl and light it' },
+      { kind: 'gather', what: 'glowcaps', count: GLOWCAPS.length, text: 'Gather glowcaps', hint: 'They glow green near the Elder Bough', place: 'Glowcap' },
+      { kind: 'kindle', text: 'Light the lamp at the Elder Bough', hint: 'Feed the glowcaps to its bowl', place: 'The Elder Bough' },
     ],
     reward: 'wick', rewardText: 'RESIN WICK: your lantern burns half as long again.',
   },
   {
     id: 'colossus', title: 'A Lens for the Giant', region: 'The Red Terraces',
     steps: [
-      { kind: 'fetch', what: 'lens', at: LENS_AT, text: 'Find the lost lens beneath Oldwater Arches' },
-      { kind: 'kindle', text: 'Carry the lens to the Patient Giant' },
+      { kind: 'fetch', what: 'lens', at: LENS_AT, text: 'Find the Giant\'s lost lens', hint: 'It fell beneath Oldwater Arches', place: 'Oldwater Arches' },
+      { kind: 'kindle', text: 'Light the lamp of the Patient Giant', hint: 'Carry the lens up to the Red Terraces', place: 'The Patient Giant' },
     ],
     reward: 'breath', rewardText: 'GIANT\'S BREATH: run and climb half as far again.',
   },
   {
     id: 'gullstone', title: 'Salt and Signal', region: 'The Southern Sea',
     steps: [
-      { kind: 'talk', who: 'odo', text: 'Ask Odo the ferryman for a skiff' },
-      { kind: 'kindle', text: 'Sail to Gullstone and light it' },
+      { kind: 'talk', who: 'odo', text: 'Ask Odo for a skiff', hint: 'Find the ferryman at Saltmere Harbour', place: 'Odo the Ferryman' },
+      { kind: 'kindle', text: 'Sail out and light Gullstone', hint: 'Take a skiff across the southern sea', place: 'Gullstone Light' },
     ],
     reward: 'swift', rewardText: 'GULL\'S FAVOUR: every skiff sails a third faster.',
   },
   {
     id: 'hollowhorn', title: 'Above the Weather', region: 'Mount Hollowhorn',
-    steps: [{ kind: 'kindle', text: 'Climb to the observatory and light its bowl' }],
+    steps: [{ kind: 'kindle', text: 'Light the lamp on Mount Hollowhorn', hint: 'Climb the switchbacks to the observatory', place: 'Hollowhorn Observatory' }],
     reward: 'kite', rewardText: 'The KITEWING is yours. Jump, then press Space again to glide.',
   },
   {
     id: 'spire', title: 'Morning over Kindlemoor', region: 'Hearth Lake',
-    steps: [{ kind: 'kindle', text: 'Cross the risen causeway and light the Hearth Spire' }],
+    steps: [{ kind: 'kindle', text: 'Light the Hearth Spire', hint: 'Cross the risen causeway and bring back the morning', place: 'The Hearth Spire' }],
     reward: 'dawn', rewardText: 'Morning comes to Kindlemoor.',
   },
 ];

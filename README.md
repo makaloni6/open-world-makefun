@@ -4,11 +4,12 @@
 [![Rank](https://make.fun/badge/best-open-world-game-20261224-0000/makaloni6/open-world-makefun/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 [![Reward](https://make.fun/badge/best-open-world-game-20261224-0000/makaloni6/open-world-makefun/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 
-![Wren and the windrover beside Hearth Lake, with the Hearth Spire and Mount Hollowhorn beyond](screenshots/1-road-to-the-spire.jpg)
+![Wren sails the windrover along the lake road, out of restored country and toward grey Mount Hollowhorn](screenshots/1-windrover-to-hollowhorn.jpg)
 
 A third-person open world for desktop browsers. The great lamps of Kindlemoor have gone out and the colour has gone with
 them. You are Wren, the last lamplighter. Light a lamp and its light rolls out over the land, and everything it touches
-comes back: grass, sea, trees and the map itself.
+comes back: grass, sea, trees and the map itself. Your goal is always on screen: bring colour back to the island, with the
+next place to go, what to do there and how far it is.
 
 ## Play
 
@@ -35,6 +36,7 @@ Open <http://localhost:8080> in desktop Chrome. There is nothing to install or b
   travel. When all five outer lamps burn, a causeway rises to the Hearth Spire.
 - **Roads or trails.** Roads are longer, but their lamps refill your lantern. Trails cut the distance and leave you in the dark.
 - **Three ways to travel besides walking:** the windrover, a cart that sails the roads; skiffs at the docks; and the kitewing. The wind helps or hinders the cart and the boats.
+- **Ten residents** with work, hints and gossip to share, and sheep and gulls who have none.
 - **24 old sparks** hidden off the roads. Each makes your lantern burn longer.
 - An ending, then free roaming or a fresh start. Your journey is kept in the browser.
 

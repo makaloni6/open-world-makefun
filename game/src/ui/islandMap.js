@@ -30,7 +30,7 @@ export class IslandMap {
     this.grey = document.createElement('canvas');
     this.grey.width = this.grey.height = SIZE;
     const c = this.grey.getContext('2d');
-    c.filter = 'grayscale(0.9) brightness(0.82) contrast(0.9)';
+    c.filter = 'grayscale(1) brightness(0.72) contrast(0.92)';
     c.drawImage(this.colour, 0, 0);
     this.sheet = document.createElement('canvas');
     this.sheet.width = this.sheet.height = SIZE;
@@ -77,9 +77,9 @@ export class IslandMap {
     for (const way of terrain.ways) {
       if (way.kind === 'causeway') continue;
       c.setLineDash(way.kind === 'road' ? [] : way.kind === 'trail' ? [5, 5] : [2, 7]);
-      if (way.kind === 'road') { c.strokeStyle = '#7a5b3c'; c.lineWidth = 7; trace(way); }
+      if (way.kind === 'road') { c.strokeStyle = '#7a5b3c'; c.lineWidth = 9; trace(way); }
       c.strokeStyle = way.kind === 'road' ? '#ffe9bb' : way.kind === 'trail' ? '#5c3f28' : '#f2fbff';
-      c.lineWidth = way.kind === 'road' ? 4.4 : 2.4;
+      c.lineWidth = way.kind === 'road' ? 6 : 2.8;
       trace(way);
     }
     c.setLineDash([]);
@@ -138,7 +138,7 @@ export class IslandMap {
       c.fillStyle = '#ffb02e';
       c.beginPath(); c.arc(x, y, (full ? 3.6 : 5) * ink, 0, 7); c.fill();
     }
-    for (const line of game.routeLines(full)) this.drawRoute(c, line, at, ink);
+    for (const line of game.routeLines(full)) this.drawRoute(c, line, at, ink, full);
     for (const craft of game.craftOnMap()) {
       const [x, y] = at(craft.x, craft.z);
       c.save(); c.translate(x, y); c.scale(ink, ink);
@@ -157,7 +157,7 @@ export class IslandMap {
     return at;
   }
 
-  drawRoute(c, { points, dashed, faint }, at, ink) {
+  drawRoute(c, { points, dashed, faint }, at, ink, full) {
     c.save();
     c.lineJoin = c.lineCap = 'round';
     const trace = () => {
@@ -167,8 +167,8 @@ export class IslandMap {
     };
     c.globalAlpha = faint ? 0.75 : 1;
     if (dashed) c.setLineDash([4 * ink, 13 * ink]);
-    c.strokeStyle = '#3b1a12'; c.lineWidth = (faint ? 8 : 12) * ink; trace();
-    c.strokeStyle = faint ? '#ffd9a0' : '#ff5b2e'; c.lineWidth = (faint ? 4.5 : 7.5) * ink; trace();
+    c.strokeStyle = '#3b1a12'; c.lineWidth = (faint ? 9 : full ? 19 : 14) * ink; trace();
+    c.strokeStyle = faint ? '#ffd9a0' : '#ff5b2e'; c.lineWidth = (faint ? 5 : full ? 12 : 9) * ink; trace();
     c.restore();
   }
 
@@ -179,7 +179,7 @@ export class IslandMap {
       if (x < -40 || y < -40 || x > size + 40 || y > size + 40) continue;
       const lamp = game.lamps.byId(place.id);
       const known = game.discoveries.found.has(place.id) || lamp;
-      const r = (full ? 23 : 19) * ink;
+      const r = (full ? (lamp ? 29 : 21) : 19) * ink;
       c.save();
       c.translate(x, y);
       if (lamp?.lit) {
@@ -200,10 +200,10 @@ export class IslandMap {
       }
       c.restore();
       if (full && known) {
-        const below = y + r + 21 * ink;
-        c.font = `700 ${26 * ink}px Georgia, "Liberation Serif", serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        const below = y + r + 23 * ink;
+        c.font = `700 ${(lamp ? 31 : 25) * ink}px Georgia, "Liberation Serif", serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.lineWidth = 6 * ink; c.lineJoin = 'round'; c.strokeStyle = 'rgba(20,28,38,0.86)'; c.fillStyle = '#fff4dc';
-        c.strokeText(place.name, clamp(x, 165 * ink, size - 165 * ink), below); c.fillText(place.name, clamp(x, 165 * ink, size - 165 * ink), below);
+        c.strokeText(place.name, clamp(x, 200 * ink, size - 200 * ink), below); c.fillText(place.name, clamp(x, 200 * ink, size - 200 * ink), below);
       }
     }
   }
@@ -270,7 +270,7 @@ export class IslandMap {
     }
     const goal = game.goal();
     if (goal && !game.journey.lamps.list.some((l) => l.x === goal[0] && l.z === goal[1])) this.drawGoal(c, ...at(...goal), 1.8);
-    this.drawTraveller(c, ...at(game.traveller.x, game.traveller.z), game.traveller.yaw, 1.7);
+    this.drawTraveller(c, ...at(game.traveller.x, game.traveller.z), game.traveller.yaw, 2.4);
     this.drawRose(c, 98, 130);
     const bar = (200 / across) * inner;
     c.fillStyle = '#fff4dc'; c.strokeStyle = '#1b2735'; c.lineWidth = 3;

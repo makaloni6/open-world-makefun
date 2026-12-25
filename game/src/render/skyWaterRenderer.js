@@ -68,6 +68,8 @@ void main() {
   float depth = mix(24.0, -groundHeight(p), inside);
   vec3 shallow = vec3(0.10, 0.56, 0.52), deep = vec3(0.015, 0.16, 0.28);
   vec3 body = mix(shallow, deep, smoothstep(0.0, 9.0, depth)) * mix(0.75, 1.15, uDawn);
+  float lit = restored(p);
+  body = mix(vec3(dot(body, vec3(0.3, 0.55, 0.15))) * vec3(0.80, 0.92, 1.08), body * 1.25, 0.25 + 0.75 * lit);
   body *= 0.75 + 0.25 * sunlight(vPosition, n);
   float fresnel = 0.04 + 0.96 * pow(1.0 - max(dot(-view, n), 0.0), 4.0);
   vec3 bounce = reflect(view, n);

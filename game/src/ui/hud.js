@@ -1,6 +1,6 @@
 // Everything written over the world while you play: the task card, gauges, ledger, prompts, speech and signposts.
 import { LANDMARKS } from '../world/atlas.js';
-import { TASKS } from '../play/journey.js';
+import { QUEST, TASKS } from '../play/journey.js';
 import { angleDelta, clamp } from '../core/math.js';
 
 const byId = (id) => document.getElementById(id);
@@ -27,8 +27,11 @@ export class Hud {
     });
     this.goalLabel = document.createElement('div');
     this.goalLabel.className = 'label goal';
-    this.goalLabel.innerHTML = '<span></span>';
+    this.goalLabel.innerHTML = '<span><b></b><i></i></span>';
     holder.append(this.goalLabel);
+    this.nameTag = document.createElement('div');
+    this.nameTag.className = 'label resident';
+    holder.append(this.nameTag);
   }
 
   toast(title, note = '') {
@@ -85,15 +88,18 @@ export class Hud {
       setText(byId('task-count'), 'All lamps lit'); setText(byId('task-region'), 'Free roaming');
       setText(byId('task-title'), 'Morning over Kindlemoor'); setText(byId('task-step'), 'Wander. Sparks and places are still out there.');
     } else {
-      setText(byId('task-count'), `${game.lamps.litCount} of ${TASKS.length} lamps lit`); setText(byId('task-region'), task.region);
-      setText(byId('task-title'), task.title); setText(byId('task-step'), journey.instruction());
+      setText(byId('task-count'), QUEST); setText(byId('task-region'), `${lamps.litCount} / ${TASKS.length}`);
+      setText(byId('task-title'), journey.instruction()); setText(byId('task-step'), journey.step().hint);
     }
     let route = '';
     if (routes) {
       const main = routes[game.routeMode], other = routes[game.routeMode === 'road' ? 'trail' : 'road'];
       const differs = main !== other;
-      route = `<strong>${metres(main.length)}</strong><span>by ${differs ? game.routeMode : 'road'}</span>`;
-      if (differs) route += `<span class="other"><kbd>T</kbd>${metres(other.length)} by ${game.routeMode === 'road' ? 'trail' : 'road'}</span>`;
+      const aloft = game.traveller.mode === 'glide', goal = game.goal();
+      const by = aloft ? 'as the kite flies' : game.traveller.mode === 'skiff' ? 'by sea' : differs ? `by ${game.routeMode}` : 'by road';
+      const long = aloft ? Math.hypot(goal[0] - game.traveller.x, goal[1] - game.traveller.z) : main.length;
+      route = `<strong>${metres(long)}</strong><span>${by}</span>`;
+      if (differs && !aloft) route += `<span class="other"><kbd>T</kbd>${metres(other.length)} by ${game.routeMode === 'road' ? 'trail' : 'road'}</span>`;
     }
     setHtml(byId('task-route'), route);
     setHtml(byId('great-lamps'), TASKS.map((t) => `<i class="${lamps.byId(t.id).lit ? 'lit' : ''}${t === task && !journey.finished ? ' now' : ''}"></i>`).join(''));
@@ -143,18 +149,22 @@ export class Hud {
         const side = Math.sin(angleDelta(game.camera.yaw, Math.atan2(goal[0] - eye[0], goal[1] - eye[2])));
         x = side > 0 ? 0 : wide; y = tall * 0.55;
       }
-      x = clamp(x, 80, wide - 80); y = clamp(y, 285, tall - 190);
-      setText(this.goalLabel.firstElementChild, metres(game.routes?.[game.routeMode]?.length ?? goalAway));
+      x = clamp(x, 175, wide - 175); y = clamp(y, x < 660 ? 305 : x > wide - 440 ? 330 : 70, tall - 190);
+      const [name, distance] = this.goalLabel.firstElementChild.children;
+      setText(name, game.waypoint ? 'Your pin' : game.journey.step().place);
+      setText(distance, metres(traveller.mode === 'glide' ? goalAway : game.routes?.[game.routeMode]?.length ?? goalAway));
       this.goalLabel.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
-      taken.push([x, y - 18, 60]);
+      taken.push([x, y - 26, 95]);
     }
+    this.updateNameTag(game);
     const ordered = this.labels.map((l) => ({ ...l, label: l, away: Math.hypot(l.place.x - eye[0], l.place.z - eye[2]) })).sort((a, b) => a.away - b.away);
     let count = 0;
     for (const { label, place, away } of ordered) {
       const top = place.height + place.top + 3;
       const p = away > 55 && away < 1500 && count < 6 ? renderer.toScreen(place.x, top, place.z) : null;
       let visible = p && p[0] > 70 && p[0] < wide - 70 && p[1] > 24 && p[1] < tall * 0.62;
-      if (visible) visible = !(p[0] < 440 && p[1] < 250) && !(p[0] > wide - 370 && p[1] < 310) && !this.hiddenBehindLand(island, eye, place, top);
+      if (visible && showGoal && Math.hypot(place.x - goal[0], place.z - goal[1]) < 45) visible = false;
+      if (visible) visible = !(p[0] < 520 && p[1] < 270) && !(p[0] > wide - 370 && p[1] < 310) && !this.hiddenBehindLand(island, eye, place, top);
       if (visible) visible = !taken.some(([x, y, half]) => Math.abs(x - p[0]) < half + 70 && Math.abs(y - p[1] + 24) < 42);
       label.element.style.display = visible ? 'block' : 'none';
       if (!visible) continue;
@@ -164,6 +174,20 @@ export class Hud {
       label.element.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) translate(-50%, -100%)`;
       label.element.style.opacity = clamp((away - 55) / 40, 0, 1) * clamp((1500 - away) / 300, 0, 1);
     }
+  }
+
+  /** The nearest resident wears a name, and a mark when they are the one you were sent to. */
+  updateNameTag(game) {
+    const { traveller, folk, journey, renderer } = game;
+    const away = (p) => Math.hypot(p.x - traveller.x, p.z - traveller.z);
+    const person = folk.people.reduce((best, p) => (away(p) < away(best) ? p : best));
+    const spot = away(person) < 34 ? renderer.toScreen(person.x, person.y + 2.25, person.z) : null;
+    this.nameTag.style.display = spot ? 'block' : 'none';
+    if (!spot) return;
+    const step = journey.finished ? null : journey.step();
+    const wanted = step?.kind === 'talk' && step.who === person.id;
+    setHtml(this.nameTag, `${wanted ? '<em>!</em>' : ''}${person.name}`);
+    this.nameTag.style.transform = `translate(${spot[0].toFixed(1)}px, ${spot[1].toFixed(1)}px) translate(-50%, -100%)`;
   }
 
   hiddenBehindLand(island, eye, place, top) {

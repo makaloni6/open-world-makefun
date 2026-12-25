@@ -34,6 +34,18 @@ const FOLK = [
     idle: ['I lost a sheep up the Millers Cut and found something shining instead.'],
     done: ['The sheep are white! I had honestly forgotten.'],
   } },
+  { id: 'hesper', name: 'Hesper the Netmender', at: [-94, 213], coat: 0xf0c04a, hat: 0x2f6f8f, lines: {
+    idle: ['That tower in the lake is the Hearth Spire. It was lit first, so it wants to be lit last.', 'Light the five lamps round the island and the causeway will come up under it.'],
+    done: ['The fish have gone gold again. I am letting them off, just for today.'],
+  } },
+  { id: 'corin', name: 'Corin the Orchardkeeper', at: [216, 78], coat: 0x3f8f5a, hat: 0xf0cf6a, lines: {
+    idle: ['Grey apples taste of nothing at all. Bring the colour back and I will save you the first red one.', 'Leave the road for the trails if you are in a hurry. Only watch your flame.'],
+    done: ['Red! Look at them, Wren. Every one of them red.'],
+  } },
+  { id: 'nib', name: 'Nib, Kite Mender', at: [-112, 466], coat: 0xd9527a, hat: 0xfff0c8, lines: {
+    idle: ['The windrover goes twice as fast with the wind behind it. Watch the little arrow.', 'Oriel keeps a kitewing up on Hollowhorn. I sewed that one, so be nice to it.'],
+    done: ['Now everyone will want kites. I had better get sewing.'],
+  } },
 ];
 
 export class Townsfolk {
@@ -46,7 +58,7 @@ export class Townsfolk {
     });
     const wool = props.upload(sheep());
     this.sheep = [];
-    for (const [cx, cz, n] of [[-75, 385, 7], [80, 440, 5], [-260, 380, 5], [120, 330, 5], [-320, -330, 4]]) {
+    for (const [cx, cz, n] of [[-75, 385, 7], [80, 440, 5], [-260, 380, 5], [120, 330, 5], [-320, -330, 4], [-238, -58, 6], [-150, 190, 4], [186, 142, 5]]) {
       for (let i = 0; i < n; i += 1) {
         const x = cx + (random() - 0.5) * 36, z = cz + (random() - 0.5) * 36;
         this.sheep.push({ x, z, y: terrain.heightAt(x, z), yaw: random() * 6, cx, cz, walk: 0, rest: random() * 6, hop: 0, model: { mesh: wool, matrix: compose(0, 0, 0) } });

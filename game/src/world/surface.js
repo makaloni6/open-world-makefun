@@ -6,7 +6,7 @@ import { regionAt } from './terrain.js';
 
 export const PAINT_SIZE = 1024;
 
-const MEADOW = [104, 156, 82], WHEAT = [212, 176, 96], FOREST = [66, 122, 66], MOSS = [88, 134, 70];
+const MEADOW = [104, 156, 82], WHEAT = [222, 182, 118], FOREST = [66, 122, 66], MOSS = [88, 134, 70];
 const HEATHER = [150, 104, 140], MOORGRASS = [134, 150, 86], CLAY = [214, 122, 72], PALE = [232, 168, 108];
 const RUST = [172, 78, 54], SAND = [236, 212, 152], ROCK = [126, 120, 126], SNOW = [240, 246, 252];
 const DIRT = [206, 172, 118], TRACK = [170, 138, 94], LAKEBED = [120, 150, 120];

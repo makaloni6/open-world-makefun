@@ -42,6 +42,8 @@ float waveFront(vec2 p) {
   }
   return rim;
 }
+// Where colour stops: a thin warm seam that stays on the ground around every burning lamp's country.
+float seam(float lit) { return lit * (1.0 - lit) * 4.0; }
 
 vec3 skyBase(vec3 d) {
   float up = clamp(d.y, 0.0, 1.0);
@@ -82,13 +84,15 @@ vec3 daylight(vec3 albedo, vec3 n, float sun, float softness) {
 vec3 intoTheAir(vec3 colour, vec3 p, float glow, float vivid) {
   float lit = restored(p.xz);
   float grey = dot(colour, vec3(0.30, 0.55, 0.15));
-  vec3 drained = mix(vec3(grey) * vec3(0.78, 0.84, 1.04), colour, 0.16);
+  vec3 drained = mix(vec3(grey) * vec3(0.70, 0.77, 0.98), colour, 0.07);
+  colour = max(mix(vec3(grey), colour, 1.0 + 0.06 * lit), vec3(0.0)) * (1.0 + 0.06 * lit);
   colour = mix(drained, colour, max(lit, max(glow, vivid)));
   colour += vec3(1.6, 1.0, 0.45) * waveFront(p.xz) * 0.55;
+  colour += vec3(1.0, 0.62, 0.24) * pow(seam(lit), 5.0) * 0.16;
   vec3 ray = p - uEye;
   float distanceAway = length(ray);
   vec3 direction = ray / max(distanceAway, 0.001);
-  float thickness = distanceAway * mix(0.00062, 0.00040, max(lit, uDawn * 0.6)) * mix(1.25, 0.72, smoothstep(0.0, 130.0, p.y));
+  float thickness = distanceAway * mix(0.00052, 0.00033, max(lit, uDawn * 0.6)) * mix(1.25, 0.72, smoothstep(0.0, 130.0, p.y));
   float haze = 1.0 - exp(-thickness * sqrt(min(thickness, 1.6)) * 1.35);
   vec3 air = skyBase(normalize(vec3(direction.x, max(direction.y, 0.015), direction.z)));
   return mix(colour, air, clamp(haze, 0.0, 0.97) * (1.0 - glow * 0.6));

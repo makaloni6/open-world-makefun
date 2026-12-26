@@ -35,7 +35,7 @@ export class Windrover {
 
   surfaceSpeed(terrain) {
     if (this.onDeck || terrain.roadAt(this.x, this.z) < 5) return 25;
-    if (terrain.trailAt(this.x, this.z) < 2.5) return 12;
+    if (terrain.trailAt(this.x, this.z) < 3) return 19;
     return 14;
   }
 

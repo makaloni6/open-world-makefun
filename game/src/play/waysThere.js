@@ -5,8 +5,8 @@ import { LANDMARKS } from '../world/atlas.js';
 import { clamp } from '../core/math.js';
 
 const FOOT = 8, SKIFF = 14, KITE = 14.5;
-/** What the windrover keeps up on level road, and on trail or grass, once corners are allowed for. */
-const ROVER = { road: 23, rough: 13.5 };
+/** What the windrover keeps up on level road, trail and open grass, once corners are allowed for. */
+const ROVER = { road: 23, trail: 18, rough: 13.5 };
 const GLIDE = 7.2;
 const LANTERN_SECONDS = 62;
 
@@ -42,7 +42,7 @@ function weigh(route, kind, game) {
     let pace = sea ? SKIFF : FOOT;
     if (!sea && rover.available) {
       const grade = (height - terrain.heightAt(lastX, lastZ)) / Math.max(1, s.length);
-      pace = Math.max(3, (onRoad ? ROVER.road : ROVER.rough) * clamp(1 - grade * 1.05, 0.12, 1.2));
+      pace = Math.max(3, (onRoad ? ROVER.road : terrain.trailAt(s.x, s.z) < 3 ? ROVER.trail : ROVER.rough) * clamp(1 - grade * 1.05, 0.12, 1.2));
     }
     const time = s.length / pace;
     seconds += time;

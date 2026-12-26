@@ -1,5 +1,5 @@
 // Assembles the whole island from its parts: ground, scattered flora, wayside lamps, landmarks and what is solid.
-import { BEACONS, LANDMARKS, WORLD_HALF } from './atlas.js';
+import { BEACONS, GLOWCAPS, LANDMARKS, WORLD_HALF } from './atlas.js';
 import { fractal, makeRandom, noise2 } from '../core/noise.js';
 import { clamp, smoothstep } from '../core/math.js';
 import { buildLandmark } from '../models/landmarks.js';
@@ -72,6 +72,7 @@ function scatterFlora(terrain, solids, flora) {
       if (Math.abs(x) < 16 && z > 10 && z < 225) continue; // the causeway's approach
       if (LANDMARKS.some((l) => Math.hypot(l.x - x, l.z - z) < l.flat * 0.95)) continue;
       if (BEACONS.some((b) => Math.hypot(b.bx - x, b.bz - z) < 9)) continue;
+      if (GLOWCAPS.some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 27)) continue; // clearings, with room to turn a windrover
       const region = regionAt(x, z);
       const grove = fractal(x / 85 + 60, z / 85, 3);
       let kind = null;

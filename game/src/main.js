@@ -1,6 +1,8 @@
-// Kindlemoor: The Lamplighter's Road. One seamless island, 1.6 km across, to cross on foot, by windrover (a land-sail
-// cart), by skiff or by kitewing. Six great lamps to light, twelve landmarks, twenty-four hidden sparks, ten residents,
-// one map that agrees with the ground, and an autosave. This file starts it all and runs the clock.
+// Kindlemoor: The Lamplighter's Road. The Grey has taken the colour from an island 1.6 km across; light its six great
+// lamps and watch the colour roll back over towns, fields and sea. Cross it on foot, by windrover (a land-sail cart), by
+// skiff or by kitewing, and weigh every way there by time and by the flame it burns. Two towns, twelve landmarks,
+// twenty-four hidden sparks, ten residents with something to say, one map that agrees with the ground, and an autosave.
+// This file starts it all and runs the clock.
 import { Game } from './play/game.js';
 import { buildIsland } from './world/island.js';
 import { ChartScreen } from './ui/chartScreen.js';

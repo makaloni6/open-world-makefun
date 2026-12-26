@@ -2,7 +2,7 @@
 // you carry. Off the road, in country still grey, that lantern burns down.
 import { BEACONS, landmarkById } from '../world/atlas.js';
 import { clamp, ease, smoothstep } from '../core/math.js';
-import { GLOW } from '../render/glowRenderer.js';
+import { GLOW } from '../render/glowKinds.js';
 
 const WAVE_SPEED = 62;
 const WARM = [1.0, 0.62, 0.24];

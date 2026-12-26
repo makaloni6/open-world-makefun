@@ -223,7 +223,7 @@ export class Wayfinder {
   /** What it costs to strike out across country: more than a path, far more up a crag or through deep water. */
   roughCost(ax, az, bx, bz) {
     const length = Math.hypot(bx - ax, bz - az);
-    if (length > 160) return length * OFF_PATH * 1.6;
+    if (length > 160) return length * 9; // too far to survey for crags, so keep to the paths
     const steps = Math.max(1, Math.ceil(length / 5)), stride = length / steps;
     let cost = 0, before = this.heightAt(ax, az);
     for (let i = 1; i <= steps; i += 1) {
@@ -237,7 +237,7 @@ export class Wayfinder {
 
   cost(link, mode) {
     if (link.kind === 'causeway' && !this.causewayOpen) return Infinity;
-    if (link.kind === 'trail') return link.length * (mode === 'road' ? 6 : 1);
+    if (link.kind === 'trail') return link.length * (mode === 'road' ? 5 : 1);
     return link.length;
   }
 

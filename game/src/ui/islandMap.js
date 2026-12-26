@@ -201,7 +201,7 @@ export class IslandMap {
       const text = `${way.name}  ${Math.floor(way.seconds / 60)}:${String(Math.floor(way.seconds % 60)).padStart(2, '0')}`;
       c.font = `700 ${25 * ink}px Inter, "Liberation Sans", Arial, sans-serif`;
       const wide = c.measureText(text).width + 26 * ink, tall = 42 * ink;
-      const side = x > size * 0.52 ? -1 : 1;
+      const side = x > size * 0.66 ? -1 : 1;
       const left = clamp(side > 0 ? x + 20 * ink : x - 20 * ink - wide, 8, size - wide - 8), top = clamp(y - tall / 2, 8, size - tall - 8);
       c.fillStyle = taken ? '#ff5b2e' : '#6b4338'; c.strokeStyle = '#fff4dc'; c.lineWidth = 3 * ink; c.lineJoin = 'round';
       c.beginPath();

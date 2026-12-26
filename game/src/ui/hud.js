@@ -174,7 +174,7 @@ export class Hud {
     let count = 0;
     for (const { label, place, away } of ordered) {
       const top = place.height + place.top + 3;
-      const p = away > 55 && away < 1500 && count < 6 ? renderer.toScreen(place.x, top, place.z) : null;
+      const p = away > 95 && away < 1500 && count < 6 ? renderer.toScreen(place.x, top, place.z) : null;
       let visible = p && p[0] > 70 && p[0] < wide - 70 && p[1] > 24 && p[1] < tall * 0.62;
       if (visible && showGoal && Math.hypot(place.x - goal[0], place.z - goal[1]) < 45) visible = false;
       if (visible) visible = !(p[0] < 520 && p[1] < 270) && !(p[0] > wide - 370 && p[1] < 310) && !this.hiddenBehindLand(island, eye, place, top) && !this.hiddenBehindHouses(island, eye, place, top);
@@ -185,7 +185,7 @@ export class Hud {
       taken.push([p[0], p[1] - 24, 75]);
       setText(label.distance, metres(Math.hypot(place.x - traveller.x, place.z - traveller.z)));
       label.element.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) translate(-50%, -100%)`;
-      label.element.style.opacity = clamp((away - 55) / 40, 0, 1) * clamp((1500 - away) / 300, 0, 1);
+      label.element.style.opacity = clamp((away - 95) / 40, 0, 1) * clamp((1500 - away) / 300, 0, 1);
     }
   }
 

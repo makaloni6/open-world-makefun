@@ -1,18 +1,17 @@
 // The game itself: owns the island, the traveller, the craft and the journey, and runs them frame by frame.
 import { Journey, QUEST } from './journey.js';
 import { GreatLamps, Lantern, WaysideLamps } from './lamps.js';
+import { waysThere } from './waysThere.js';
 import { Discoveries } from './discoveries.js';
 import { Townsfolk } from './townsfolk.js';
 import { findFooting, Skiff, windAt, Windrover } from './craft.js';
 import { Lamplighter } from './lamplighter.js';
 import { ChaseCamera } from './chaseCamera.js';
-import { waysThere } from './waysThere.js';
 import { forgetJourney, loadJourney, saveJourney } from './keepsake.js';
 import { DOCKS, LANDMARKS } from '../world/atlas.js';
 import { clamp, compose, ease, multiply } from '../core/math.js';
-import { GLOW } from '../render/glowRenderer.js';
-import { bridgeModel, lampPost } from '../models/buildings.js';
-import { brazier } from '../models/landmarks.js';
+import { GLOW } from '../render/glowKinds.js';
+import { brazier, bridgeModel, lampPost } from '../models/buildings.js';
 import { skiffModel } from '../models/travellers.js';
 import { MeshBuilder } from '../render/meshBuilder.js';
 import { Soundscape } from './soundscape.js';
@@ -181,7 +180,9 @@ export class Game {
     const { traveller, input, island, camera } = this;
     const events = [];
     this.clock += dt;
-    if (camera.overlook && this.vista < 5 && input.hit('KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyE')) this.vista = Math.min(this.vista, 1.2);
+    // The look back at the colour can be cut short: by a key at once, or by keys already held once the wave has passed.
+    const eager = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'];
+    if (camera.overlook && ((this.vista < 5.8 && input.hit('Space', 'KeyE', 'Enter', ...eager)) || (this.vista < 3.6 && eager.some((c) => input.held(c))))) this.vista = Math.min(this.vista, 1.2);
     const idle = this.scene === 'talk' || camera.overlook ? { forward: 0, sideways: 0, held: () => false, hit: () => false } : input;
     camera.steer(input, dt, traveller);
     const before = [traveller.x, traveller.z];
@@ -197,7 +198,7 @@ export class Game {
     this.notice();
     this.refreshRoutes(false, dt);
     if (this.scene === 'talk') this.converse();
-    else this.interact(dt);
+    else if (!camera.overlook) this.interact(dt);
     this.moveCauseway(dt);
     events.forEach((e) => this.sound.play(e));
     this.vista = Math.max(0, this.vista - dt);

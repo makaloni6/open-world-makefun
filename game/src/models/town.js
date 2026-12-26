@@ -29,7 +29,7 @@ function heap(b, colours, count, spread, size, random) {
 }
 
 /** A leaded window on a wall that faces +z, with shutters and perhaps a box of flowers under it. */
-function casement(b, x, y, { wide = 0.95, tall = 1.15, shutter = null, flowers = null, random }) {
+export function casement(b, x, y, { wide = 0.95, tall = 1.15, shutter = null, flowers = null, random }) {
   b.at(x, y, 0, {}, (m) => {
     m.paint(FRAME).box(wide + 0.24, tall + 0.24, 0.16);
     m.paint(PANE, 0.34).at(0, 0.12, 0.06, {}, (n) => n.box(wide, tall, 0.08));
@@ -87,7 +87,7 @@ function awning(b, w, reach, hue, { drop = 0.7 } = {}) {
 }
 
 /** A round turret with a flared, tiled cap and a brass finial. */
-function turret(b, r, tall, hue, { stone = STONE } = {}) {
+export function turret(b, r, tall, hue, { stone = STONE } = {}) {
   b.paint(stone).column(r * 1.12, r, tall, 12);
   b.paint(0xcdbfa6).at(0, tall - 0.3, 0, {}, (m) => m.column(r * 1.16, r * 1.22, 0.36, 12));
   b.paint(hue).at(0, tall, 0, {}, (m) => m.column(r * 1.5, r * 0.98, r * 0.7, 12).at(0, r * 0.7, 0, {}, (n) => n.column(r * 0.98, 0.05, r * 2.5, 12)));

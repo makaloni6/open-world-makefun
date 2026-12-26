@@ -2,7 +2,6 @@
 import { ATMOSPHERE_GLSL, bindAtmosphere } from './atmosphere.js';
 import { createProgram } from './gl.js';
 
-export const GLOW = { HALO: 0, BEAM: 1, FLAME: 2, RING: 3 };
 const MAX_GLOWS = 700;
 
 const GLOW_VERTEX = `${ATMOSPHERE_GLSL}

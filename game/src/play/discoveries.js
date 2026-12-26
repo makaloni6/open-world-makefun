@@ -2,7 +2,7 @@
 import { GLOWCAPS, LANDMARKS, LENS_AT, SPARKS } from '../world/atlas.js';
 import { MeshBuilder } from '../render/meshBuilder.js';
 import { compose } from '../core/math.js';
-import { GLOW } from '../render/glowRenderer.js';
+import { GLOW } from '../render/glowKinds.js';
 
 function sparkModel() {
   const b = new MeshBuilder();

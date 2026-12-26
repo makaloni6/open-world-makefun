@@ -1,4 +1,4 @@
-// Small architecture: lamp posts, docks, crates, and the bridges that carry roads over water.
+// Small architecture: lamp posts, braziers, docks, crates, and the bridges that carry roads over water.
 import { MeshBuilder } from '../render/meshBuilder.js';
 
 export const ROOFS = [0xb84a36, 0x2f7f86, 0xc98a3f, 0x566a8c];
@@ -84,4 +84,11 @@ export function bridgeModel(bridge, terrain) {
     }
   }
   return b.build();
+}
+
+/** The stone bowl you kindle at the foot of each lamp. */
+export function brazier(b) {
+  b.paint(0x8f8a92).column(1.5, 1.3, 0.35, 8).at(0, 0.35, 0, {}, (m) => m.column(0.42, 0.34, 0.8, 8));
+  b.paint(0xd9a441).at(0, 1.1, 0, {}, (m) => m.column(0.42, 0.95, 0.5, 8)).paint(0x3a2f33).at(0, 1.58, 0, {}, (m) => m.column(0.8, 0.8, 0.05, 8));
+  for (const a of [0.8, 2.9, 5.0]) b.paint(0x6b4a36).at(Math.cos(a) * 0.3, 1.55, Math.sin(a) * 0.3, { yaw: a, pitch: 0.7 }, (m) => m.column(0.1, 0.08, 0.8, 5));
 }

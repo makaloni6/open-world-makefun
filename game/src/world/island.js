@@ -2,9 +2,9 @@
 import { BEACONS, LANDMARKS, WORLD_HALF } from './atlas.js';
 import { fractal, makeRandom, noise2 } from '../core/noise.js';
 import { clamp, smoothstep } from '../core/math.js';
+import { buildLandmark } from '../models/landmarks.js';
 import { regionAt, Terrain } from './terrain.js';
 import { HALF_WIDTH, Wayfinder } from './ways.js';
-import { buildLandmark } from '../models/landmarks.js';
 import { buildFlora } from '../models/flora.js';
 import { buildVerge } from '../models/verge.js';
 import { dressVerges } from './verge.js';

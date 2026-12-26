@@ -1,30 +1,7 @@
-// Small architecture: cottages, lamp posts, docks, crates, and the bridges that carry roads over water.
+// Small architecture: lamp posts, docks, crates, and the bridges that carry roads over water.
 import { MeshBuilder } from '../render/meshBuilder.js';
 
-export const ROOFS = [0xc4553d, 0x2f7f86, 0xd98a35, 0x7a4a72];
-
-/** A cottage facing +z, its middle on the origin. Returns the footprint half-sizes. */
-export function cottage(b, { width = 6, depth = 7.5, roof = ROOFS[0], tall = 3.2 } = {}) {
-  b.paint(0x9a9088).at(0, -1.6, 0, {}, (m) => m.box(width + 0.5, 2.2, depth + 0.5));
-  b.paint(0xf0e2c6).at(0, 0.6, 0, {}, (m) => m.box(width, tall, depth));
-  b.paint(0x6e4c38);
-  for (const x of [-1, 1]) {
-    for (const z of [-1, 1]) b.at((x * width) / 2, 0.6, (z * depth) / 2, {}, (m) => m.box(0.32, tall, 0.32));
-    b.at((x * width) / 2, 0.6 + tall * 0.52, 0, {}, (m) => m.box(0.2, 0.22, depth));
-  }
-  for (const z of [-1, 1]) b.at(0, 0.6 + tall * 0.52, (z * depth) / 2, {}, (m) => m.box(width, 0.22, 0.2));
-  b.paint(roof).at(0, 0.55 + tall, 0, {}, (m) => m.roof(width, width * 0.62, depth, 0.7));
-  b.paint(0xf0e2c6);
-  b.paint(0x8a7f78).at(width * 0.28, 0.6 + tall, -depth * 0.22, {}, (m) => m.box(0.9, width * 0.68, 0.9));
-  b.paint(0x4d3428).at(0, 0.6, depth / 2 + 0.03, {}, (m) => m.box(1.2, 2.1, 0.12));
-  for (const [x, z, yaw] of [[-width * 0.31, depth / 2 + 0.05, 0], [width * 0.31, depth / 2 + 0.05, 0], [width / 2 + 0.05, 1.5, 1.571], [-width / 2 - 0.05, -1.2, 1.571]]) {
-    b.at(x, 1.55, z, { yaw }, (m) => {
-      m.paint(0x6e4c38).box(1.05, 1.15, 0.08);
-      m.paint(0xffc870, 0.55).at(0, 0.12, 0, {}, (n) => n.box(0.8, 0.9, 0.16));
-    });
-  }
-  return { halfWidth: width / 2 + 0.3, halfDepth: depth / 2 + 0.3 };
-}
+export const ROOFS = [0xb84a36, 0x2f7f86, 0xc98a3f, 0x566a8c];
 
 export function lampPost() {
   const b = new MeshBuilder();

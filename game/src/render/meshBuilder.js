@@ -1,5 +1,6 @@
 // Builds flat-shaded models out of simple solids. Every building, tree and creature in the game is made here in code.
 import { compose, identity, multiply, TAU } from '../core/math.js';
+import { finishOf } from './surfaces.js';
 
 const hex = (value) => {
   const channel = (shift) => (((value >> shift) & 255) / 255) ** 2.2;
@@ -12,12 +13,14 @@ export class MeshBuilder {
     this.matrix = identity();
     this.colour = [1, 1, 1];
     this.glow = 0;
+    this.surface = 0;
   }
 
-  /** Paint what follows with a 0xRRGGBB colour; glow above 0 makes it shine by itself. */
-  paint(value, glow = 0) {
+  /** Paint what follows with a 0xRRGGBB colour; glow above 0 makes it shine by itself, `surface` overrides its finish. */
+  paint(value, glow = 0, surface = finishOf(value)) {
     this.colour = hex(value);
-    this.glow = glow;
+    this.glow = Math.min(glow, 1);
+    this.surface = surface;
     return this;
   }
 
@@ -44,7 +47,28 @@ export class MeshBuilder {
     const l = Math.hypot(nx, ny, nz) || 1;
     for (let i = 0; i < 3; i += 1) {
       const s = shades ? shades[i] : 1;
-      this.out.push(p[i][0], p[i][1], p[i][2], nx / l, ny / l, nz / l, this.colour[0] * s, this.colour[1] * s, this.colour[2] * s, this.glow);
+      this.out.push(p[i][0], p[i][1], p[i][2], nx / l, ny / l, nz / l, this.colour[0] * s, this.colour[1] * s, this.colour[2] * s, this.glow + this.surface * 2);
+    }
+    return this;
+  }
+
+  /** Turn a profile of [radius, height] points about the y axis into a smooth, round thing: a dome, a bell, a pot. */
+  lathe(profile, sides = 14) {
+    const m = this.matrix;
+    const point = (i, k) => {
+      const a = (k / sides) * TAU, [r, y] = profile[i];
+      const before = profile[Math.max(0, i - 1)], after = profile[Math.min(profile.length - 1, i + 1)];
+      const dr = after[0] - before[0], dy = after[1] - before[1], l = Math.hypot(dr, dy) || 1;
+      const p = [Math.cos(a) * r, y, Math.sin(a) * r], n = [(Math.cos(a) * dy) / l, -dr / l, (Math.sin(a) * dy) / l];
+      const turned = [0, 1, 2].map((c) => m[c] * n[0] + m[4 + c] * n[1] + m[8 + c] * n[2]);
+      const size = Math.hypot(...turned) || 1;
+      return [...[0, 1, 2].map((c) => m[c] * p[0] + m[4 + c] * p[1] + m[8 + c] * p[2] + m[12 + c]), ...turned.map((v) => v / size)];
+    };
+    for (let i = 0; i < profile.length - 1; i += 1) {
+      for (let k = 0; k < sides; k += 1) {
+        const a = point(i, k), b = point(i + 1, k), c = point(i + 1, k + 1), d = point(i, k + 1);
+        for (const v of [a, b, c, a, c, d]) this.out.push(...v, ...this.colour, this.glow + this.surface * 2);
+      }
     }
     return this;
   }

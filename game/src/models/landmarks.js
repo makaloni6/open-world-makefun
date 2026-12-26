@@ -3,7 +3,9 @@
 import { makeRandom } from '../core/noise.js';
 import { TAU } from '../core/math.js';
 import { MeshBuilder } from '../render/meshBuilder.js';
-import { barrel, cottage, crate, jetty, ROOFS } from './buildings.js';
+import { SURFACE } from '../render/surfaces.js';
+import { jetty, ROOFS } from './buildings.js';
+import { sculptHarbour, sculptVillage, townHouse } from './town.js';
 
 const circle = (x, z, r) => ({ x, z, r });
 const ring = (b, count, radius, draw) => {
@@ -29,6 +31,7 @@ function sculptMill() {
   for (const [a, y] of [[0.7, 5], [-0.7, 5], [0.2, 12.4], [2.6, 6], [3.6, 11]]) b.at(0, y, 0, { yaw: a }, (m) => m.paint(0xffc870, 0.6).at(0, 0, 5.05 - y * 0.115, {}, (n) => n.box(0.9, 1.3, 0.5)));
   b.paint(0x2d3a48).at(0, 22.2, 0, {}, (m) => m.column(0.2, 0.15, 3, 6)).paint(0xd9a441).at(0, 25, 0, {}, (m) => m.column(0.5, 1.4, 0.9, 8));
   b.paint(0x6e4c38).limb([0, 18, 2.6], [0, 18.3, 5.6], 0.4, 0.35, 8);
+  b.at(-13, 0.4, 2, { yaw: 0.7 }, (m) => townHouse(m, { roof: ROOFS[1], width: 6, depth: 7, storeys: 1, seed: 33 }));
   const sails = new MeshBuilder();
   sails.paint(0x6e4c38).at(0, 0, -0.3, { pitch: Math.PI / 2 }, (m) => m.column(0.8, 0.6, 0.9, 8));
   for (let i = 0; i < 4; i += 1) {
@@ -39,7 +42,7 @@ function sculptMill() {
       for (let y = 2.6; y < 13; y += 2.05) m.at(1.15, y, 0.05, { yaw: 0.16 }, (n) => n.box(2.05, 0.12, 0.14));
     });
   }
-  return { model: b.build(), flame: [0, 27.6, 0], solids: [circle(0, 0, 6.9)], moving: [{ kind: 'sails', model: sails.build(), at: [0, 18.3, 5.7] }] };
+  return { model: b.build(), flame: [0, 27.6, 0], solids: [circle(0, 0, 6.9), circle(-13, 2, 4.2)], moving: [{ kind: 'sails', model: sails.build(), at: [0, 18.3, 5.7] }] };
 }
 
 function sculptSpire() {
@@ -88,7 +91,7 @@ function sculptBough() {
   }
   crown.push([0, 58, 0, 17], [8, 68, -5, 12], [-9, 66, 6, 12], [2, 74, 3, 9]);
   const greens = [0x3f8f5a, 0x57a85c, 0x78bd58, 0x2f7d5c];
-  crown.forEach(([x, y, z, r], i) => b.paint(greens[i % 4]).at(x, y, z, { yaw: i }, (m) => m.blob(r, { detail: 2, rough: 0.07, squash: 0.68, random, shade: 0.55 })));
+  crown.forEach(([x, y, z, r], i) => b.paint(greens[i % 4], 0, SURFACE.LEAF).at(x, y, z, { yaw: i }, (m) => m.blob(r, { detail: 2, rough: 0.07, squash: 0.68, random, shade: 0.55 })));
   for (let i = 0; i < 26; i += 1) {
     const [x, y, z, r] = crown[i % crown.length];
     const a = random() * TAU;
@@ -177,71 +180,13 @@ function sculptGullstone() {
   ring(b, 6, 2.8, (m) => m.at(0, 38.8, 0, {}, (n) => n.box(0.3, 5.4, 0.3)));
   b.paint(0xe8604a).at(0, 44.2, 0, {}, (m) => m.column(4.2, 0.3, 4.4, 12)).paint(0xd9a441).at(0, 48.4, 0, {}, (m) => m.column(0.12, 0.08, 4, 5));
   for (let i = 0; i < 4; i += 1) b.at(0, 5 + i * 8, 0, { yaw: i * 1.4 }, (m) => m.paint(0xffc870, 0.6).at(0, 0, 5.5 - i * 0.55, {}, (n) => n.box(0.9, 1.5, 0.5)));
-  b.at(-13, 0.2, 5, { yaw: 1.1 }, (m) => cottage(m, { roof: ROOFS[1] }));
+  b.at(-13, 0.2, 5, { yaw: 1.1 }, (m) => townHouse(m, { roof: ROOFS[1], width: 5.8, depth: 6.4, storeys: 1, seed: 40 }));
   for (let i = 0; i < 20; i += 1) {
     const a = random() * TAU, r = 31 + random() * 12;
     b.paint(random() > 0.5 ? 0x77737c : 0x918c94).at(Math.sin(a) * r, -7.5, Math.cos(a) * r, { yaw: a, scale: 2 + random() * 3 }, (m) => m.blob(1, { detail: 1, rough: 0.25, random }));
   }
   jetty(b, -19, -14, -33, -26, -6.6, 3);
   return { model: b.build(), flame: [0, 41.6, 0], solids: [circle(0, 0, 8.6), circle(-13, 5, 4.6)], moving: [] };
-}
-
-function sculptVillage(place, terrain) {
-  const random = makeRandom(311);
-  const b = new MeshBuilder();
-  const solids = [];
-  let built = 0;
-  for (let i = 0; i < 40 && built < 13; i += 1) {
-    const a = i * 2.39996, r = 17 + i * 0.95;
-    const x = Math.sin(a) * r, z = Math.cos(a) * r;
-    if (terrain.roadAt(place.x + x, place.z + z) < 9.5 || (Math.abs(x) < 9 && z > 0) || solids.some((s) => Math.hypot(s.x - x, s.z - z) < 11.5)) continue;
-    const y = terrain.heightAt(place.x + x, place.z + z) - place.height;
-    const scale = 0.95 + random() * 0.3;
-    b.at(x, y, z, { yaw: a + Math.PI + (random() - 0.5) * 0.5, scale }, (m) => cottage(m, { roof: ROOFS[built % 4], width: 5.4 + random() * 1.6, depth: 6.6 + random() * 2.4, tall: random() > 0.6 ? 4.6 : 3.2 }));
-    solids.push(circle(x, z, 4.7 * scale));
-    built += 1;
-  }
-  b.at(9, 0, 7, {}, (m) => {
-    m.paint(0x9a9088).column(1.5, 1.4, 1, 10).paint(0x5fb0c0).at(0, 1.01, 0, {}, (n) => n.column(1.1, 1.1, 0.02, 10)).paint(0x6e4c38);
-    for (const s of [-1, 1]) m.at(s * 1.3, 0.8, 0, {}, (n) => n.box(0.2, 2.4, 0.2));
-    m.paint(ROOFS[0]).at(0, 3.1, 0, { yaw: Math.PI / 2 }, (n) => n.roof(1.8, 1, 3, 0.3));
-  });
-  solids.push(circle(9, 7, 1.7));
-  for (let i = 0; i < 6; i += 1) {
-    const x = -7 + (i % 3) * 1.3, z = 9 + Math.floor(i / 3) * 1.3;
-    b.at(x, 0, z, { yaw: i }, (m) => (i % 2 ? barrel(m) : crate(m, 1)));
-  }
-  solids.push(circle(-5.7, 9.6, 2.2));
-  const line = (x0, z0, x1, z1) => {
-    for (let k = 0; k < 13; k += 1) {
-      const t = k / 13, y = 6.2 - Math.sin(t * Math.PI) * 1.6;
-      const x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
-      b.paint([0xe8604a, 0xffc65c, 0x2f9aa0, 0xfbf4e6][k % 4]).triangle([x, y, z], [x + (x1 - x0) / 17, y, z + (z1 - z0) / 17], [x + (x1 - x0) / 34, y - 0.9, z + (z1 - z0) / 34]);
-    }
-    for (const [x, z] of [[x0, z0], [x1, z1]]) b.paint(0x6e4c38).at(x, 0, z, {}, (m) => m.column(0.13, 0.1, 6.4, 6));
-  };
-  line(-13, -4, 12, -7);
-  line(-9, 14, 13, 12);
-  return { model: b.build(), flame: null, solids, moving: [] };
-}
-
-function sculptHarbour(place, terrain) {
-  const b = new MeshBuilder();
-  const solids = [];
-  for (const [x, z, yaw, roof, width] of [[-20, 14, 1.2, 1, 7], [-2, 21, 0.2 + Math.PI, 2, 8], [12, -20, -0.4, 0, 6.4], [-10, -22, 0.5, 3, 6]]) {
-    if (terrain.roadAt(place.x + x, place.z + z) < 7) continue;
-    b.at(x, 0, z, { yaw }, (m) => cottage(m, { roof: ROOFS[roof], width, depth: 8.5, tall: 3.6 }));
-    solids.push(circle(x, z, 5.2));
-  }
-  jetty(b, 22, 16, 42, 27.5, -2.6, 3.6);
-  b.at(20, -0.6, 6, { yaw: 1.2 }, (m) => {
-    m.paint(0x6e4c38).box(1.6, 5, 1.6, 0.7).limb([0, 4.6, 0], [0, 8.4, 6.5], 0.3, 0.2, 6).limb([0, 3, 0], [0, 6.6, 3.6], 0.18, 0.15, 5);
-    m.paint(0x3a3a40).at(0, 4.4, 6.5, {}, (n) => n.column(0.05, 0.05, 4, 4)).at(0, 3.2, 6.5, {}, (n) => crate(n, 1.4));
-  });
-  solids.push(circle(20, 6, 1.4));
-  for (let i = 0; i < 9; i += 1) b.at(14 + (i % 3) * 1.4, i > 6 ? 1 : 0, 12 + Math.floor((i % 6) / 3) * 1.4, { yaw: i * 0.4 }, (m) => (i % 3 === 1 ? barrel(m) : crate(m, 1.05)));
-  solids.push(circle(15.4, 12.7, 2.3));
-  return { model: b.build(), flame: null, solids, moving: [] };
 }
 
 function sculptWhale() {

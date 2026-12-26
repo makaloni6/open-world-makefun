@@ -1,6 +1,7 @@
 // Draws every modelled thing: single models (buildings, people, vehicles) and scattered crowds of trees and rocks.
 import { ATMOSPHERE_GLSL, bindAtmosphere } from './atmosphere.js';
 import { createProgram, uploadMesh } from './gl.js';
+import { SURFACE_GLSL } from './surfaces.js';
 import { identity, sphereVisible, transformPoint } from '../core/math.js';
 
 const CELL = 100;
@@ -30,30 +31,47 @@ out vec3 vPosition;
 out vec3 vNormal;
 out vec4 vColour;
 out float vSoft;
+out vec3 vAcross;
+out vec2 vFace;
+flat out int vKind;
 void main() {
   vPosition = placed(uTime);
   vNormal = mat3(uModel) * turned(aNormal, aTurn.x);
+  // Metres across and up the face this corner belongs to, so every wall and roof carries its own pattern square to it.
+  vec3 across = abs(aNormal.y) > 0.985 ? vec3(1.0, 0.0, 0.0) : normalize(vec3(aNormal.z, 0.0, -aNormal.x));
+  vFace = vec2(dot(aPosition, across), dot(aPosition, cross(aNormal, across))) * aPlace.w;
+  vAcross = mat3(uModel) * turned(across, aTurn.x);
+  vKind = int(aColour.a * 0.5 + 0.001);
+  float glow = aColour.a - float(vKind) * 2.0;
   float vary = aTurn.y;
-  vColour = vec4(aColour.rgb * (1.0 + vec3(vary * 0.9, vary * 0.35, -vary * 0.4)), aColour.a);
+  vColour = vec4(aColour.rgb * (1.0 + vec3(vary * 0.9, vary * 0.35, -vary * 0.4)), glow);
   vSoft = step(0.01, aTurn.z);
   gl_Position = uViewProjection * vec4(vPosition, 1.0);
 }`;
 
-const FRAGMENT = `${ATMOSPHERE_GLSL}
+const FRAGMENT = `${ATMOSPHERE_GLSL}${SURFACE_GLSL}
 in vec3 vPosition;
 in vec3 vNormal;
 in vec4 vColour;
 in float vSoft;
+in vec3 vAcross;
+in vec2 vFace;
+flat in int vKind;
 uniform float uVivid;
 out vec4 outColour;
 void main() {
   vec3 n = normalize(vNormal);
   if (!gl_FrontFacing) n = -n;
   float sun = sunlight(vPosition, n);
-  vec3 colour = daylight(vColour.rgb, n, sun, mix(0.15, 0.55, vSoft));
+  float grain = max(length(dFdx(vFace)), length(dFdy(vFace)));
+  Finish made = finishAt(vKind, vColour.rgb, vFace, vPosition, grain);
+  vec3 across = normalize(vAcross);
+  n = normalize(n + across * made.lean.x + cross(n, across) * made.lean.y);
+  vec3 colour = daylight(made.colour, n, sun, mix(0.15, 0.55, vSoft));
   vec3 view = normalize(uEye - vPosition);
-  colour += vColour.rgb * pow(1.0 - max(dot(n, view), 0.0), 3.0) * 0.35 * mix(0.4, 1.0, sun);
-  colour = mix(colour, vColour.rgb * 3.4, vColour.a);
+  colour += made.colour * pow(1.0 - max(dot(n, view), 0.0), 3.0) * 0.35 * mix(0.4, 1.0, sun) * (1.0 - made.metal);
+  colour = lustre(colour, made, n, view, sun);
+  colour = mix(colour, made.colour * 3.4, vColour.a);
   outColour = vec4(intoTheAir(colour, vPosition, vColour.a, uVivid), 1.0);
 }`;
 

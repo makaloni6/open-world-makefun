@@ -1,26 +1,27 @@
 // Trees, bushes and stones: a detailed model for close by and a lighter one for the distance.
 import { MeshBuilder } from '../render/meshBuilder.js';
+import { SURFACE } from '../render/surfaces.js';
 import { makeRandom } from '../core/noise.js';
 
 function leafTree(dark, light, trunk, near) {
   const random = makeRandom(dark);
   const b = new MeshBuilder();
-  b.paint(trunk).limb([0, -0.5, 0], [0.2, 3.4, 0], 0.42, 0.24, near ? 7 : 4);
+  b.paint(trunk, 0, SURFACE.TIMBER).limb([0, -0.5, 0], [0.2, 3.4, 0], 0.42, 0.24, near ? 7 : 4);
   if (near) b.limb([0.1, 2.2, 0], [1.3, 3.8, 0.4], 0.16, 0.1, 5).limb([0.1, 2.5, 0], [-1.1, 4.0, -0.5], 0.15, 0.09, 5);
   const puffs = near ? [[0, 5.2, 0, 2.3], [1.5, 4.2, 0.5, 1.6], [-1.4, 4.4, -0.6, 1.6], [0.2, 4.3, 1.5, 1.4], [-0.2, 6.6, -0.2, 1.5]] : [[0, 5.0, 0, 2.7], [0.3, 6.4, 0, 1.7]];
   puffs.forEach(([x, y, z, r], i) => {
-    b.paint(i % 2 ? light : dark).at(x, y, z, { yaw: i * 1.7 }, (m) => m.blob(r, { detail: near ? 1 : 0, rough: 0.13, squash: 0.86, random, shade: 0.5 }));
+    b.paint(i % 2 ? light : dark, 0, SURFACE.LEAF).at(x, y, z, { yaw: i * 1.7 }, (m) => m.blob(r, { detail: near ? 1 : 0, rough: 0.13, squash: 0.86, random, shade: 0.5 }));
   });
   return b.build();
 }
 
 function pineTree(near) {
   const b = new MeshBuilder();
-  b.paint(0x6b4a36).limb([0, -0.5, 0], [0, 2.2, 0], 0.32, 0.26, near ? 6 : 4);
+  b.paint(0x6b4a36, 0, SURFACE.TIMBER).limb([0, -0.5, 0], [0, 2.2, 0], 0.32, 0.26, near ? 6 : 4);
   const tiers = near ? 5 : 3;
   for (let i = 0; i < tiers; i += 1) {
     const f = i / tiers;
-    b.paint(i % 2 ? 0x2f6b56 : 0x275c4c).at(0, 1.3 + f * 6.4, 0, { yaw: i * 0.8, roll: 0.03 * (i % 2 ? 1 : -1) }, (m) => m.column(2.25 * (1 - f * 0.72), 0, 3.3 - f * 0.9, near ? 9 : 6));
+    b.paint(i % 2 ? 0x2f6b56 : 0x275c4c, 0, SURFACE.LEAF).at(0, 1.3 + f * 6.4, 0, { yaw: i * 0.8, roll: 0.03 * (i % 2 ? 1 : -1) }, (m) => m.column(2.25 * (1 - f * 0.72), 0, 3.3 - f * 0.9, near ? 9 : 6));
   }
   return b.build();
 }
@@ -52,8 +53,8 @@ function candlePlant(near) {
 function bush() {
   const random = makeRandom(77);
   const b = new MeshBuilder();
-  b.paint(0x5f9448).at(0, 0.4, 0, {}, (m) => m.blob(0.9, { detail: 1, rough: 0.2, squash: 0.75, random, shade: 0.5 }));
-  b.paint(0x74a850).at(0.7, 0.3, 0.3, {}, (m) => m.blob(0.6, { detail: 0, rough: 0.2, random }));
+  b.paint(0x5f9448, 0, SURFACE.LEAF).at(0, 0.4, 0, {}, (m) => m.blob(0.9, { detail: 1, rough: 0.2, squash: 0.75, random, shade: 0.5 }));
+  b.paint(0x74a850, 0, SURFACE.LEAF).at(0.7, 0.3, 0.3, {}, (m) => m.blob(0.6, { detail: 0, rough: 0.2, random }));
   for (let i = 0; i < 7; i += 1) b.paint(0xffc65c).at(Math.sin(i * 2.4) * 0.75, 0.55 + (i % 3) * 0.2, Math.cos(i * 2.4) * 0.75, {}, (m) => m.box(0.12, 0.12, 0.12));
   return b.build();
 }

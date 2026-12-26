@@ -1,6 +1,6 @@
 // Dresses the roadsides: flowers in drifts, fences beside the fields, hay in the wheat, cairns on the high and red
 // ground, and a signpost wherever roads meet. Nothing here stands on the road or in the way of the windrover.
-import { BEACONS, LANDMARKS } from './atlas.js';
+import { BEACONS, LANDMARKS, PAVED } from './atlas.js';
 import { makeRandom, noise2 } from '../core/noise.js';
 import { clamp } from '../core/math.js';
 import { regionAt } from './terrain.js';
@@ -16,6 +16,7 @@ export function dressVerges(terrain, solids, kinds) {
     const y = terrain.heightAt(x, z);
     if (y < 2 || terrain.roadAt(x, z) < clear || terrain.trailAt(x, z) < 2.6 || terrain.steepnessAt(x, z) > 0.7) return false;
     if (LANDMARKS.some((l) => l.id !== 'candlewick' && Math.hypot(l.x - x, l.z - z) < l.flat * 0.6)) return false;
+    if (kind !== 'signpost' && PAVED.some((t) => Math.hypot(t.x - x, t.z - z) < t.streets - 4)) return false;
     if (BEACONS.some((b) => Math.hypot(b.bx - x, b.bz - z) < 7)) return false;
     items[kind].push([x, y - 0.03, z, scale, yaw, (random() - 0.5) * 0.16, sway]);
     if (girth > 0) solids.add({ x, z, r: girth });

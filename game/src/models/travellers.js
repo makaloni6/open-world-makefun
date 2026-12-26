@@ -113,23 +113,23 @@ export function windroverParts() {
   };
 }
 
-export function skiffModel() {
-  return part((b) => {
-    const rib = (z, w, y) => [[-w, 0.55 + y, z], [-w * 0.6, -0.25 + y * 0.4, z], [w * 0.6, -0.25 + y * 0.4, z], [w, 0.55 + y, z]];
-    const ribs = [rib(-2.1, 0.72, 0.08), rib(-0.8, 0.98, 0), rib(0.7, 0.9, 0.04), rib(1.9, 0.5, 0.22), rib(2.8, 0.05, 0.5)];
-    for (let i = 0; i < 4; i += 1) for (let k = 0; k < 3; k += 1) b.paint(k === 1 ? 0x7a5538 : i % 2 ? 0x2a8f98 : 0x23808a).quad(ribs[i][k], ribs[i][k + 1], ribs[i + 1][k + 1], ribs[i + 1][k]);
-    b.paint(0x23808a).quad(...ribs[0]);
-    b.paint(0xf6e7c4);
-    for (let i = 0; i < 4; i += 1) for (const k of [0, 3]) b.limb(ribs[i][k], ribs[i + 1][k], 0.07, 0.07, 5);
-    b.paint(0xb98a58).at(0, 0.05, 0, {}, (m) => m.box(1.2, 0.06, 3.6)).at(0, 0.32, -1.3, {}, (m) => m.box(1.6, 0.08, 0.5)).at(0, 0.32, 0.9, {}, (m) => m.box(1.5, 0.08, 0.4));
-    b.paint(0x6e4730).at(0, 0.1, 0.8, {}, (m) => m.column(0.09, 0.05, 4.6, 6)).limb([0, 0.9, 0.75], [0, 0.85, -1.9], 0.05, 0.04, 5);
-    for (let i = 0; i < 5; i += 1) {
-      const y0 = 1 + i * 0.7, y1 = y0 + 0.7, w0 = 2.5 * (1 - i / 5.2), w1 = 2.5 * (1 - (i + 1) / 5.2);
-      b.paint(i === 2 ? 0xffc23d : 0xfff6e2).quad([0, y0, 0.7], [0, y1, 0.7], [0.28, y1, 0.7 - w1 * 0.5], [0.34, y0, 0.7 - w0 * 0.5]).quad([0.34, y0, 0.7 - w0 * 0.5], [0.28, y1, 0.7 - w1 * 0.5], [0, y1, 0.7 - w1], [0, y0, 0.7 - w0]);
-    }
-    b.paint(0xffd98a, 0.9).at(0, 1.15, 2.7, {}, (m) => m.box(0.14, 0.2, 0.14));
-  });
+export function drawSkiff(b) {
+  const rib = (z, w, y) => [[-w, 0.55 + y, z], [-w * 0.6, -0.25 + y * 0.4, z], [w * 0.6, -0.25 + y * 0.4, z], [w, 0.55 + y, z]];
+  const ribs = [rib(-2.1, 0.72, 0.08), rib(-0.8, 0.98, 0), rib(0.7, 0.9, 0.04), rib(1.9, 0.5, 0.22), rib(2.8, 0.05, 0.5)];
+  for (let i = 0; i < 4; i += 1) for (let k = 0; k < 3; k += 1) b.paint(k === 1 ? 0x7a5538 : i % 2 ? 0x2a8f98 : 0x23808a).quad(ribs[i][k], ribs[i][k + 1], ribs[i + 1][k + 1], ribs[i + 1][k]);
+  b.paint(0x23808a).quad(...ribs[0]);
+  b.paint(0xf6e7c4);
+  for (let i = 0; i < 4; i += 1) for (const k of [0, 3]) b.limb(ribs[i][k], ribs[i + 1][k], 0.07, 0.07, 5);
+  b.paint(0xb98a58).at(0, 0.05, 0, {}, (m) => m.box(1.2, 0.06, 3.6)).at(0, 0.32, -1.3, {}, (m) => m.box(1.6, 0.08, 0.5)).at(0, 0.32, 0.9, {}, (m) => m.box(1.5, 0.08, 0.4));
+  b.paint(0x6e4730).at(0, 0.1, 0.8, {}, (m) => m.column(0.09, 0.05, 4.6, 6)).limb([0, 0.9, 0.75], [0, 0.85, -1.9], 0.05, 0.04, 5);
+  for (let i = 0; i < 5; i += 1) {
+    const y0 = 1 + i * 0.7, y1 = y0 + 0.7, w0 = 2.5 * (1 - i / 5.2), w1 = 2.5 * (1 - (i + 1) / 5.2);
+    b.paint(i === 2 ? 0xffc23d : 0xfff6e2).quad([0, y0, 0.7], [0, y1, 0.7], [0.28, y1, 0.7 - w1 * 0.5], [0.34, y0, 0.7 - w0 * 0.5]).quad([0.34, y0, 0.7 - w0 * 0.5], [0.28, y1, 0.7 - w1 * 0.5], [0, y1, 0.7 - w1], [0, y0, 0.7 - w0]);
+  }
+  b.paint(0xffd98a, 0.9).at(0, 1.15, 2.7, {}, (m) => m.box(0.14, 0.2, 0.14));
 }
+
+export const skiffModel = () => part(drawSkiff);
 
 export function kiteWing() {
   return part((b) => {

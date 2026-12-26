@@ -3,7 +3,7 @@ import { ATMOSPHERE_GLSL, bindAtmosphere } from './atmosphere.js';
 import { createProgram } from './gl.js';
 import { sphereVisible } from '../core/math.js';
 import { GRID_SIZE, GRID_STEP } from '../world/terrain.js';
-import { WORLD_HALF } from '../world/atlas.js';
+import { PAVED, WORLD_HALF } from '../world/atlas.js';
 
 const TILE = 32;
 const TILES = (GRID_SIZE - 1) / TILE;
@@ -23,6 +23,28 @@ void main() {
 
 const FRAGMENT = `${ATMOSPHERE_GLSL}
 uniform sampler2D uPainting;
+// How much of a spot is town paving: the squares, and the bare streets that leave them.
+float pavedAt(vec2 p, float grass) {
+  float most = 0.0;
+  float ragged = (softNoise(p * 0.9) - 0.5) * 2.0;
+${PAVED.map((t) => `  { float d = distance(p, vec2(${t.x.toFixed(1)}, ${t.z.toFixed(1)})) + ragged;
+    most = max(most, max(smoothstep(${(t.square + 0.6).toFixed(1)}, ${(t.square - 0.4).toFixed(1)}, d), smoothstep(${t.streets.toFixed(1)}, ${(t.streets - 6).toFixed(1)}, d) * smoothstep(0.22, 0.06, grass))); }`).join(' ')}
+  return most;
+}
+// Rounded cobbles: how high the stone stands here, a random number for it, and which way its crown leans.
+vec4 cobble(vec2 p) {
+  vec2 q = p * vec2(2.1, 2.5);
+  q.x += 0.5 * mod(floor(q.y), 2.0);
+  vec2 cell = floor(q), f = fract(q), best = vec2(0.0);
+  float first = 9.0, second = 9.0, each = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 g = vec2(i, j);
+    vec2 at = g + 0.5 + (vec2(hash21(cell + g), hash21(cell + g + 31.0)) - 0.5) * 0.42 - f;
+    float d = dot(at, at);
+    if (d < first) { second = first; first = d; best = at; each = hash21(cell + g + 7.0); } else second = min(second, d);
+  }
+  return vec4(smoothstep(0.03, 0.22, sqrt(second) - sqrt(first)), each, best);
+}
 in vec3 vPosition;
 in vec3 vNormal;
 out vec4 outColour;
@@ -42,7 +64,24 @@ void main() {
   float e = 0.35;
   vec2 lean = vec2(softNoise((vPosition.xz + vec2(e, 0)) * 1.7) - softNoise((vPosition.xz - vec2(e, 0)) * 1.7), softNoise((vPosition.xz + vec2(0, e)) * 1.7) - softNoise((vPosition.xz - vec2(0, e)) * 1.7));
   n = normalize(n - vec3(lean.x, 0.0, lean.y) * 0.35 * close);
-  vec3 colour = daylight(albedo, n, sunlight(vPosition, n), 0.12);
+  float sun = sunlight(vPosition, n);
+  float gloss = 0.0;
+  if (n.y > 0.75) {
+    float laid = pavedAt(vPosition.xz, paint.a);
+    if (laid > 0.01) {
+      float see = laid * smoothstep(75.0, 22.0, away);
+      vec4 stone = cobble(vPosition.xz);
+      vec3 hue = mix(vec3(0.44, 0.38, 0.32), vec3(0.50, 0.47, 0.46), stone.y) * (0.66 + 0.5 * fract(stone.y * 7.0));
+      albedo = mix(albedo, mix(vec3(0.17, 0.14, 0.11), hue, stone.x) * (0.8 + 0.4 * softNoise(vPosition.xz * 0.35)), see);
+      n = normalize(n - vec3(stone.z, 0.0, stone.w) * 0.55 * see);
+      gloss = see * stone.x;
+    }
+  }
+  vec3 colour = daylight(albedo, n, sun, 0.12);
+  if (gloss > 0.0) {
+    vec3 view = normalize(uEye - vPosition);
+    colour += gloss * (vec3(1.0, 0.84, 0.62) * pow(max(dot(n, normalize(view + uSun)), 0.0), 34.0) * 0.6 * sun + skyBase(reflect(-view, n)) * 0.16 * pow(1.0 - max(dot(n, view), 0.0), 3.0));
+  }
   outColour = vec4(intoTheAir(colour, vPosition, 0.0, 0.0), 1.0);
 }`;
 

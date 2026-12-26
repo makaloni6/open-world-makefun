@@ -1,5 +1,5 @@
 // Paints the island. One colour function feeds both the ground you walk on and the map you read, so they agree.
-import { LANDMARKS, WORLD_HALF } from './atlas.js';
+import { LANDMARKS, PAVED, WORLD_HALF } from './atlas.js';
 import { fractal, noise2 } from '../core/noise.js';
 import { clamp, smoothstep } from '../core/math.js';
 import { regionAt } from './terrain.js';
@@ -9,7 +9,7 @@ export const PAINT_SIZE = 1024;
 const MEADOW = [104, 156, 82], WHEAT = [222, 182, 118], FOREST = [66, 122, 66], MOSS = [88, 134, 70];
 const HEATHER = [150, 104, 140], MOORGRASS = [134, 150, 86], CLAY = [214, 122, 72], PALE = [232, 168, 108];
 const RUST = [172, 78, 54], SAND = [236, 212, 152], ROCK = [126, 120, 126], SNOW = [240, 246, 252];
-const DIRT = [206, 172, 118], TRACK = [170, 138, 94], LAKEBED = [120, 150, 120];
+const DIRT = [206, 172, 118], PAVING = [184, 170, 152], TRACK = [170, 138, 94], LAKEBED = [120, 150, 120];
 
 function blend(out, color, amount) {
   out[0] += (color[0] - out[0]) * amount;
@@ -25,7 +25,8 @@ export function paintAt(terrain, x, z, out) {
   const broad = fractal(x / 60, z / 60, 3);
   const fine = noise2(x / 6, z / 6);
   out[0] = MEADOW[0]; out[1] = MEADOW[1]; out[2] = MEADOW[2];
-  const wheat = smoothstep(0.5, 0.56, noise2(x / 70 + 30, z / 70)) * smoothstep(250, 330, z);
+  const town = Math.min(...PAVED.map((p) => Math.hypot(x - p.x, z - p.z) - p.square));
+  const wheat = smoothstep(0.5, 0.56, noise2(x / 70 + 30, z / 70)) * smoothstep(250, 330, z) * smoothstep(38, 70, town + broad * 30);
   blend(out, WHEAT, wheat * 0.85);
   blend(out, FOREST, region.forest * 0.9);
   blend(out, MOSS, region.forest * smoothstep(0.5, 0.7, broad) * 0.6);
@@ -58,6 +59,9 @@ export function paintAt(terrain, x, z, out) {
   const road = smoothstep(4.6, 3.2, terrain.roadAt(x, z) + fine * 0.8) * (h > 0 ? 1 : 0);
   blend(out, DIRT, road);
   grass *= 1 - Math.max(road, trail);
+  const paved = Math.max(smoothstep(1.5, -1, town + fine * 2.4), town < 25 ? road : 0);
+  blend(out, PAVING, paved);
+  grass *= 1 - paved;
   const shade = 0.93 + 0.14 * fine;
   out[0] *= shade; out[1] *= shade; out[2] *= shade;
   out[3] = clamp(grass, 0, 1);

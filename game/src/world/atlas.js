@@ -19,6 +19,9 @@ export const LANDMARKS = [
   { id: 'aqueduct', name: 'Oldwater Arches', x: 232, z: 262, flat: 20, height: 13, found: 50, top: 26, note: 'It carried water to a town that left.' },
 ];
 
+/** The squares of the two towns are paved this far from their middles, and their streets a little further. */
+export const PAVED = [{ x: 0, z: 500, square: 18.5, streets: 44 }, { x: 392, z: 468, square: 19, streets: 40 }];
+
 export const landmarkById = (id) => LANDMARKS.find((l) => l.id === id);
 
 /** The six lamps. (bx, bz) is where you stand to light one; `reach` is how far its light gives colour back. */

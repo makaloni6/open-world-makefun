@@ -24,14 +24,17 @@ export const PAVED = [{ x: 0, z: 500, square: 18.5, streets: 44 }, { x: 392, z: 
 
 export const landmarkById = (id) => LANDMARKS.find((l) => l.id === id);
 
-/** The six lamps. (bx, bz) is where you stand to light one; `reach` is how far its light gives colour back. */
+/**
+ * The six lamps. (bx, bz) is where you stand to light one, `reach` is how far its light gives colour back, and
+ * `overlook` is where to watch that colour roll out from: the eye, then what it looks at.
+ */
 export const BEACONS = [
-  { id: 'windmill', bx: -138, bz: 436, reach: 390, tint: [1.0, 0.72, 0.3] },
-  { id: 'bough', bx: -428, bz: -10, reach: 410, tint: [0.62, 1.0, 0.45] },
-  { id: 'colossus', bx: 432, bz: -50, reach: 410, tint: [1.0, 0.5, 0.25] },
-  { id: 'gullstone', bx: 548, bz: 582, reach: 420, tint: [0.45, 0.85, 1.0] },
-  { id: 'hollowhorn', bx: -34, bz: -455, reach: 410, tint: [0.8, 0.7, 1.0] },
-  { id: 'spire', bx: 0, bz: 22, reach: 1500, tint: [1.0, 0.85, 0.5] },
+  { id: 'windmill', bx: -138, bz: 436, reach: 212, tint: [1.0, 0.72, 0.3], overlook: [[40, 47, 546], [-32, 18, 474]] },
+  { id: 'bough', bx: -428, bz: -10, reach: 410, tint: [0.62, 1.0, 0.45], overlook: [[-318, 62, 92], [-436, 40, -20]] },
+  { id: 'colossus', bx: 432, bz: -50, reach: 410, tint: [1.0, 0.5, 0.25], overlook: [[330, 70, 62], [448, 44, -58]] },
+  { id: 'gullstone', bx: 548, bz: 582, reach: 420, tint: [0.45, 0.85, 1.0], overlook: [[352, 40, 404], [446, 8, 516]] },
+  { id: 'hollowhorn', bx: -34, bz: -455, reach: 410, tint: [0.8, 0.7, 1.0], overlook: [[72, 206, -330], [-34, 164, -462]] },
+  { id: 'spire', bx: 0, bz: 22, reach: 1500, tint: [1.0, 0.85, 0.5], overlook: [[26, 118, 372], [0, 62, 0]] },
 ];
 
 export const LAKE_RADIUS = 150;

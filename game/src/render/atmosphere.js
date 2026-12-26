@@ -28,7 +28,7 @@ float restored(vec2 p) {
   float lit = 0.0;
   for (int i = 0; i < ${MAX_LAMPS}; i++) {
     float r = uLit[i].z;
-    if (r > 1.0) lit = max(lit, smoothstep(r, r - 55.0, distance(p, uLit[i].xy)));
+    if (r > 1.0) lit = max(lit, smoothstep(r, r - 26.0, distance(p, uLit[i].xy)));
   }
   return lit;
 }
@@ -38,7 +38,7 @@ float waveFront(vec2 p) {
   for (int i = 0; i < ${MAX_LAMPS}; i++) {
     float r = uLit[i].z;
     float moving = fract(r);
-    if (r > 1.0 && moving > 0.001) rim = max(rim, smoothstep(16.0, 0.0, abs(distance(p, uLit[i].xy) - r + 26.0)));
+    if (r > 1.0 && moving > 0.001) rim = max(rim, smoothstep(9.0, 0.0, abs(distance(p, uLit[i].xy) - r + 12.0)));
   }
   return rim;
 }
@@ -87,8 +87,8 @@ vec3 intoTheAir(vec3 colour, vec3 p, float glow, float vivid) {
   vec3 drained = mix(vec3(grey) * vec3(0.70, 0.77, 0.98), colour, 0.07);
   colour = max(mix(vec3(grey), colour, 1.0 + 0.06 * lit), vec3(0.0)) * (1.0 + 0.06 * lit);
   colour = mix(drained, colour, max(lit, max(glow, vivid)));
-  colour += vec3(1.6, 1.0, 0.45) * waveFront(p.xz) * 0.55;
-  colour += vec3(1.0, 0.62, 0.24) * pow(seam(lit), 5.0) * 0.16;
+  colour += vec3(1.7, 0.84, 0.24) * waveFront(p.xz) * 0.62;
+  colour += vec3(1.0, 0.62, 0.24) * pow(seam(lit), 4.0) * 0.2;
   vec3 ray = p - uEye;
   float distanceAway = length(ray);
   vec3 direction = ray / max(distanceAway, 0.001);

@@ -12,6 +12,8 @@ const setHtml = (element, html) => {
 };
 export const metres = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 5) * 5} m`);
 
+const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
 export class Hud {
   constructor() {
     this.toastLeft = 0;
@@ -72,13 +74,15 @@ export class Hud {
     byId('toast').classList.toggle('on', this.toastLeft > 0);
     byId('fanfare').classList.toggle('on', this.fanfareLeft > 0);
     if (this.toastLeft < -0.3 && this.fanfareLeft < -0.3 && this.queue.length > 0) this.toast(...this.queue.shift());
+    // While the camera is away watching colour return, the view is the message: put the task and the names aside.
+    document.body.classList.toggle('watching', game.camera.overlook !== null && game.camera.away > 0.25);
     this.updateTask(game);
     this.updateGauges(game);
     this.updateLedger(game);
   }
 
   updateTask(game) {
-    const { journey, lamps, routes, waypoint } = game;
+    const { journey, lamps, waypoint } = game;
     const task = journey.task();
     const index = TASKS.indexOf(task);
     if (waypoint) {
@@ -91,19 +95,28 @@ export class Hud {
       setText(byId('task-count'), QUEST); setText(byId('task-region'), `${lamps.litCount} / ${TASKS.length}`);
       setText(byId('task-title'), journey.instruction()); setText(byId('task-step'), journey.step().hint);
     }
-    let route = '';
-    if (routes) {
-      const main = routes[game.routeMode], other = routes[game.routeMode === 'road' ? 'trail' : 'road'];
-      const differs = main !== other;
-      const aloft = game.traveller.mode === 'glide', goal = game.goal();
-      const by = aloft ? 'as the kite flies' : game.traveller.mode === 'skiff' ? 'by sea' : differs ? `by ${game.routeMode}` : 'by road';
-      const long = aloft ? Math.hypot(goal[0] - game.traveller.x, goal[1] - game.traveller.z) : main.length;
-      route = `<strong>${metres(long)}</strong><span>${by}</span>`;
-      if (differs && !aloft) route += `<span class="other"><kbd>T</kbd>${metres(other.length)} by ${game.routeMode === 'road' ? 'trail' : 'road'}</span>`;
-    }
-    setHtml(byId('task-route'), route);
+    setHtml(byId('task-route'), this.fingerposts(game));
     setHtml(byId('great-lamps'), TASKS.map((t) => `<i class="${lamps.byId(t.id).lit ? 'lit' : ''}${t === task && !journey.finished ? ' now' : ''}"></i>`).join(''));
     setText(byId('place-name'), game.placeName());
+  }
+
+  /** One painted board for each way there: its name, how you would go, the time it takes and what it costs or offers. */
+  fingerposts(game) {
+    const { traveller, routes, ways, routeMode } = game;
+    if (!routes) return '';
+    if (traveller.mode === 'glide') {
+      const goal = game.goal();
+      const away = Math.hypot(goal[0] - traveller.x, goal[1] - traveller.z);
+      return `<div class="post taken"><b>As the kite flies</b><strong>${clock(away / 14.5)}</strong><span>${metres(away)}</span></div>`;
+    }
+    const single = ways.length < 2;
+    return ways.map((w) => {
+      const taken = single || w.kind === routeMode || (w.kind === 'road' && routes.trail === routes.road);
+      const cost = w.burn > 0.08 ? `<i class="dark">${w.burn > 0.94 ? 'flame runs out' : `burns ${Math.round(w.burn * 100)}% flame`}</i>` : `<i class="bright">${w.kind === 'kite' ? 'jump to fly' : w.by === 'by skiff' ? 'open sea' : 'flame safe'}</i>`;
+      const finds = w.finds ? `<i class="finds">${w.finds} to find</i>` : '';
+      const key = taken || w.kind === 'kite' ? '' : '<kbd>T</kbd>';
+      return `<div class="post ${w.kind}${taken ? ' taken' : ''}"><b>${key}${w.name}</b><strong>${clock(w.seconds)}</strong><span>${metres(w.length)} ${w.by}</span><em>${cost}${finds}</em></div>`;
+    }).join('');
   }
 
   updateGauges(game) {
@@ -164,7 +177,7 @@ export class Hud {
       const p = away > 55 && away < 1500 && count < 6 ? renderer.toScreen(place.x, top, place.z) : null;
       let visible = p && p[0] > 70 && p[0] < wide - 70 && p[1] > 24 && p[1] < tall * 0.62;
       if (visible && showGoal && Math.hypot(place.x - goal[0], place.z - goal[1]) < 45) visible = false;
-      if (visible) visible = !(p[0] < 520 && p[1] < 270) && !(p[0] > wide - 370 && p[1] < 310) && !this.hiddenBehindLand(island, eye, place, top);
+      if (visible) visible = !(p[0] < 520 && p[1] < 270) && !(p[0] > wide - 370 && p[1] < 310) && !this.hiddenBehindLand(island, eye, place, top) && !this.hiddenBehindHouses(island, eye, place, top);
       if (visible) visible = !taken.some(([x, y, half]) => Math.abs(x - p[0]) < half + 70 && Math.abs(y - p[1] + 24) < 42);
       label.element.style.display = visible ? 'block' : 'none';
       if (!visible) continue;
@@ -188,6 +201,17 @@ export class Hud {
     const wanted = step?.kind === 'talk' && step.who === person.id;
     setHtml(this.nameTag, `${wanted ? '<em>!</em>' : ''}${person.name}`);
     this.nameTag.style.transform = `translate(${spot[0].toFixed(1)}px, ${spot[1].toFixed(1)}px) translate(-50%, -100%)`;
+  }
+
+  /** Houses stand about eleven metres high; a name seen through one only clutters the street. */
+  hiddenBehindHouses(island, eye, place, top) {
+    const dx = place.x - eye[0], dz = place.z - eye[2], length = Math.hypot(dx, dz);
+    return island.solids.large.some((s) => {
+      const along = ((s.x - eye[0]) * dx + (s.z - eye[2]) * dz) / length;
+      if (along < 4 || along > 90 || along > length - 30) return false;
+      if (Math.abs((s.x - eye[0]) * dz - (s.z - eye[2]) * dx) / length > s.r + 0.5) return false;
+      return eye[1] + ((top - eye[1]) * along) / length < island.terrain.heightAt(s.x, s.z) + 11;
+    });
   }
 
   hiddenBehindLand(island, eye, place, top) {

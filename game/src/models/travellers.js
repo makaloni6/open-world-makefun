@@ -48,15 +48,32 @@ export function lamplighterParts() {
   };
 }
 
-export function townsperson(coat, hat, elder = false) {
+/**
+ * A resident in a long coat. `elder` gives a white beard and a stick; `dress` picks an apron, a sash or a shawl, and
+ * `hatted` a brimmed hat, a flat cap or a bare head of hair.
+ */
+export function townsperson(coat, hat, elder = false, { dress = 0, hatted = 0, hair = 0x5a3626, skin = 0xe8b48c } = {}) {
   return part((b) => {
-    b.paint(0x4a4038).at(-0.12, 0, 0.03, {}, (m) => m.box(0.17, 0.2, 0.28)).at(0.12, 0, 0.03, {}, (m) => m.box(0.17, 0.2, 0.28));
-    b.paint(coat).at(0, 0.14, 0, {}, (m) => m.column(0.42, 0.22, 1.1, 8)).paint(0xf4ead4).at(0, 0.3, 0.27, { pitch: -0.17 }, (m) => m.box(0.36, 0.7, 0.06, 0.7));
-    for (const s of [-1, 1]) b.paint(coat).limb([s * 0.22, 1.16, 0], [s * 0.35, 0.7, 0.2], 0.09, 0.08, 5);
-    b.paint(0xe8b48c).at(0, 1.4, 0.02, {}, (m) => m.blob(0.19, { detail: 1, shade: 0.1 })).at(0, 1.38, 0.2, {}, (m) => m.box(0.07, 0.07, 0.07));
-    if (elder) b.paint(0xf6f2ea).at(0, 1.18, 0.13, {}, (m) => m.box(0.26, 0.2, 0.14, 1.2)).at(0, 1.45, -0.05, {}, (m) => m.blob(0.21, { detail: 0 }));
-    b.paint(hat).at(0, 1.52, 0, {}, (m) => m.column(0.36, 0.34, 0.05, 9).at(0, 0.05, 0, {}, (n) => n.column(0.2, 0.15, 0.2, 9)));
-    if (elder) b.paint(0x7a5538).at(0.42, 0, 0.25, {}, (m) => m.column(0.035, 0.035, 1.25, 5));
+    const trim = 0xf4ead4;
+    for (const s of [-1, 1]) b.paint(0x4a3428).at(s * 0.12, 0, 0.04, {}, (m) => m.box(0.17, 0.2, 0.3, 0.9));
+    b.paint(coat).at(0, 0.14, 0, {}, (m) => m.lathe([[0.42, 0], [0.4, 0.08], [0.3, 0.5], [0.25, 0.72], [0.27, 0.9], [0.2, 1.1], [0.1, 1.18]], 12));
+    b.paint(hat).at(0, 0.12, 0, {}, (m) => m.column(0.435, 0.425, 0.08, 12)).paint(0x6e4a34).at(0, 0.82, 0, {}, (m) => m.column(0.272, 0.268, 0.08, 12)).paint(0xd9a441).at(0, 0.82, 0.265, {}, (m) => m.box(0.1, 0.09, 0.04));
+    if (dress === 0) b.paint(trim).at(0, 0.28, 0.33, { pitch: -0.2 }, (m) => m.box(0.38, 0.56, 0.04, 0.72)).at(0, 0.88, 0.25, { pitch: -0.06 }, (m) => m.box(0.24, 0.24, 0.04, 0.9));
+    if (dress === 1) b.paint(hat).at(0, 0.86, 0, { roll: 0.55 }, (m) => m.column(0.3, 0.29, 0.1, 10));
+    if (dress === 2) b.paint(hat).at(0, 1.02, 0, {}, (m) => m.lathe([[0.36, 0], [0.31, 0.12], [0.16, 0.28]], 10));
+    for (const s of [-1, 1]) {
+      b.paint(coat).limb([s * 0.21, 1.2, 0], [s * 0.36, 0.92, 0.06], 0.095, 0.085, 7).limb([s * 0.36, 0.92, 0.06], [s * 0.25, 0.8, 0.32], 0.085, 0.075, 7);
+      b.paint(skin).at(s * 0.23, 0.79, 0.35, {}, (m) => m.blob(0.07, { detail: 1, shade: 0.1 }));
+    }
+    b.paint(skin).at(0, 1.45, 0.02, {}, (m) => m.blob(0.2, { detail: 2, shade: 0.1 })).at(0, 1.42, 0.215, {}, (m) => m.blob(0.04, { detail: 0, shade: 0 }));
+    b.paint(0x2b2430);
+    for (const s of [-1, 1]) b.at(s * 0.075, 1.46, 0.197, {}, (m) => m.box(0.035, 0.055, 0.02));
+    b.paint(elder ? 0xf6f2ea : hair).at(0, 1.5, -0.045, {}, (m) => m.blob(0.215, { detail: 1, shade: 0.2 }));
+    if (elder) b.at(0, 1.16, 0.15, {}, (m) => m.box(0.24, 0.24, 0.12, 1.25));
+    if (hatted === 0) b.paint(hat).at(0, 1.58, 0, {}, (m) => m.column(0.38, 0.36, 0.05, 12).at(0, 0.05, 0, {}, (n) => n.column(0.21, 0.16, 0.2, 10))).paint(trim).at(0, 1.63, 0, {}, (m) => m.column(0.215, 0.208, 0.05, 10));
+    else if (hatted === 1) b.paint(hat).at(0, 1.57, 0, {}, (m) => m.lathe([[0.23, 0], [0.26, 0.06], [0.2, 0.15], [0, 0.19]], 10)).at(0, 1.57, 0.2, {}, (m) => m.box(0.26, 0.04, 0.16));
+    else b.at(0, 1.58, -0.19, {}, (m) => m.blob(0.11, { detail: 1, shade: 0.2 }));
+    if (elder) b.paint(0x7a5538).at(0.36, 0, 0.36, {}, (m) => m.column(0.035, 0.035, 1.25, 5));
   });
 }
 

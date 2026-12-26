@@ -1,6 +1,6 @@
 // The camera that follows the lamplighter: it trails with a little weight, widens with speed, drifts back behind a
 // moving vehicle, and never sinks into a hill or a tower.
-import { clamp, cross3, ease, easeAngle, lookAt, normalize3 } from '../core/math.js';
+import { clamp, cross3, ease, easeAngle, lookAt, normalize3, smoothstep } from '../core/math.js';
 
 const DISTANCE = { walk: 6.4, swim: 6.5, glide: 9, rover: 10, skiff: 9.5 };
 
@@ -15,6 +15,8 @@ export class ChaseCamera {
     this.sinceLook = 9;
     this.shake = 0;
     this.vista = 0;
+    this.overlook = null;
+    this.away = 0;
   }
 
   /** Cut straight to a subject, with no easing. */
@@ -48,15 +50,22 @@ export class ChaseCamera {
     this.focus[1] = ease(this.focus[1], want[1], 8, dt);
     this.focus[2] = ease(this.focus[2], want[2], 13, dt);
     // Just after a great lamp is lit, draw back and up to watch the colour roll out.
-    const watching = clamp(this.vista, 0, 1);
-    this.distance = ease(this.distance, DISTANCE[traveller.mode] * this.zoom * (1 + watching * 3.2), watching ? 1.3 : 3, dt);
-    if (watching && this.sinceLook > 1) {
-      this.pitch = ease(this.pitch, 0.22, 1, dt);
-      this.yaw += dt * 0.07;
-    }
+    this.distance = ease(this.distance, DISTANCE[traveller.mode] * this.zoom, 3, dt);
     this.fov = ease(this.fov, 1.02 + clamp(traveller.speed / 26, 0, 1) * 0.2, 2.5, dt);
     this.shake = Math.max(0, this.shake - dt * 1.2);
     this.place(island);
+    this.watch(dt);
+  }
+
+  /** Just after a great lamp is lit, fly up to its overlook to see the colour roll out over the country, then come back. */
+  watch(dt) {
+    if (!this.overlook) return;
+    this.away = clamp(this.away + (this.vista > 1.2 ? dt / 1.3 : -dt / 1.2), 0, 1);
+    const t = smoothstep(0, 1, this.away);
+    const [high, subject] = this.overlook;
+    const eye = this.eye.map((v, k) => v + (high[k] - v) * t + (k === 1 ? Math.sin(t * Math.PI) * 16 : 0));
+    this.aim(eye, this.target.map((v, k) => v + (subject[k] - v) * t));
+    if (this.away === 0 && this.vista <= 1.2) this.overlook = null;
   }
 
   place(island) {
@@ -79,11 +88,12 @@ export class ChaseCamera {
     }
     eye[1] = Math.max(eye[1], Math.min(floor, this.focus[1] + 14));
     if (this.shake > 0) eye[1] += Math.sin(performance.now() * 0.05) * this.shake * 0.12;
-    this.aim(eye, [this.focus[0], this.focus[1] + reach * (0.12 + clamp(this.vista, 0, 1) * 0.12), this.focus[2]]);
+    this.aim(eye, [this.focus[0], this.focus[1] + reach * 0.12, this.focus[2]]);
   }
 
   aim(eye, target) {
     this.eye = eye;
+    this.target = target;
     this.view = lookAt(eye, target);
     this.forward = normalize3([target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]);
     this.right = normalize3(cross3(this.forward, [0, 1, 0]));
@@ -92,6 +102,7 @@ export class ChaseCamera {
 
   /** What the renderer needs to know. */
   lens(feet) {
+    if (this.overlook && this.away > 0.5) feet = this.overlook[1];
     return { eye: this.eye, view: this.view, forward: this.forward, right: this.right, up: this.up, fov: this.fov, feet };
   }
 }

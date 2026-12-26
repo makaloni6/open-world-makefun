@@ -40,7 +40,7 @@ export class GreatLamps {
   /** 1 in country given back its colour, 0 deep in the Grey. */
   restoredAt(x, z) {
     let best = 0;
-    for (const lamp of this.list) if (lamp.radius > 1) best = Math.max(best, smoothstep(lamp.radius, lamp.radius - 55, Math.hypot(x - lamp.x, z - lamp.z)));
+    for (const lamp of this.list) if (lamp.radius > 1) best = Math.max(best, smoothstep(lamp.radius, lamp.radius - 26, Math.hypot(x - lamp.x, z - lamp.z)));
     return best;
   }
 

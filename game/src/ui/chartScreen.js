@@ -10,7 +10,7 @@ export class ChartScreen {
     this.map = map;
     this.canvas = byId('chart-canvas');
     this.canvas.addEventListener('click', (e) => this.clicked(e));
-    byId('chart-key').innerHTML = '<span style="--c:#ff5b2e">Your route</span><span style="--c:#ffd9a0">Other way</span><span style="--c:#ffe9bb">Lamplit road</span><span style="--c:#c79a6a;--s:dashed">Dark trail</span>';
+    byId('chart-key').innerHTML = '<span style="--c:#ff5b2e">Your route</span><span style="--c:#ffd9a0">Other way</span><span style="--c:#ffe9bb">Lamplit road</span><span style="--c:#c79a6a;--s:dashed">Dark trail</span><span style="--c:#ffc65c">Edge of the Grey</span>';
   }
 
   refresh() {
@@ -20,14 +20,16 @@ export class ChartScreen {
     list.innerHTML = '';
     for (const task of TASKS) {
       const done = game.journey.isDone(task.id), open = game.journey.isOpen(task.id);
-      const button = document.createElement('button');
+      const button = document.createElement('div');
+      button.role = 'button';
       button.className = `chart-task${done ? ' done' : ''}${!open && !done ? ' shut' : ''}${open && task.id === game.journey.activeId && !game.waypoint ? ' active' : ''}`;
-      let note = open ? `${game.journey.instruction(task.id)}` : task.region;
+      let note = open ? `${game.journey.instruction(task.id)}` : done ? '' : task.region;
       if (open) {
         const { x, z } = game.traveller;
         const at = game.journey.target(x, z, task.id);
         const { road, trail } = game.island.wayfinder.compare(x, z, at[0], at[1]);
-        note += `<br><em>${metres(road.length)}</em> by road${road !== trail ? `, <em>${metres(trail.length)}</em> by trail` : ''}`;
+        if (task.id === game.journey.activeId && !game.waypoint) note += `<div class="boards">${game.hud.fingerposts(game)}</div>`;
+        else note += `<br><em>${metres(road.length)}</em> by road${road !== trail ? `, <em>${metres(trail.length)}</em> by trail` : ''}`;
       } else if (!done) note = task.id === 'spire' ? 'Opens when the outer lamps burn' : 'Opens after First Flame';
       button.innerHTML = `<b>${task.title}</b>${note}`;
       if (open) button.addEventListener('click', () => {

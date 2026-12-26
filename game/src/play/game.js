@@ -6,6 +6,7 @@ import { Townsfolk } from './townsfolk.js';
 import { findFooting, Skiff, windAt, Windrover } from './craft.js';
 import { Lamplighter } from './lamplighter.js';
 import { ChaseCamera } from './chaseCamera.js';
+import { waysThere } from './waysThere.js';
 import { forgetJourney, loadJourney, saveJourney } from './keepsake.js';
 import { DOCKS, LANDMARKS } from '../world/atlas.js';
 import { clamp, compose, ease, multiply } from '../core/math.js';
@@ -36,7 +37,7 @@ export class Game {
     this.sparkles = [];
     this.buildScenery();
     this.traveller = new Lamplighter(renderer.props);
-    this.folk = new Townsfolk(renderer.props, island.terrain);
+    this.folk = new Townsfolk(renderer.props, island.terrain, island.solids);
     this.rover = new Windrover(renderer.props);
     const hull = renderer.props.upload(skiffModel());
     this.skiffs = DOCKS.map((d) => new Skiff(renderer.props, hull, d));
@@ -80,7 +81,7 @@ export class Game {
     this.rover.available = false;
     this.rover.place(...ROVER_SHED, island.terrain);
     this.skiffs.forEach((s) => { s.swift = 1; s.place(s.dock.x, s.dock.z, s.dock.yaw); });
-    Object.assign(this, { craft: null, speech: null, waypoint: null, routes: null, routeMode: 'road', routeAge: 9, trailAge: 9, holding: 0, vista: 0, endingIn: 0, clock: 0, walked: 0, darkness: 0, saveIn: 6, dawn: 0, clearing: 0 });
+    Object.assign(this, { craft: null, speech: null, waypoint: null, routes: null, ways: [], routeMode: 'road', routeAge: 9, trailAge: 9, holding: 0, vista: 0, endingIn: 0, clock: 0, walked: 0, darkness: 0, saveIn: 6, dawn: 0, clearing: 0 });
     this.camera.snapTo(this.traveller);
     this.camera.pitch = 0.14;
   }
@@ -180,7 +181,8 @@ export class Game {
     const { traveller, input, island, camera } = this;
     const events = [];
     this.clock += dt;
-    const idle = this.scene === 'talk' ? { forward: 0, sideways: 0, held: () => false, hit: () => false } : input;
+    if (camera.overlook && this.vista < 5 && input.hit('KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyE')) this.vista = Math.min(this.vista, 1.2);
+    const idle = this.scene === 'talk' || camera.overlook ? { forward: 0, sideways: 0, held: () => false, hit: () => false } : input;
     camera.steer(input, dt, traveller);
     const before = [traveller.x, traveller.z];
     if (this.craft) {
@@ -417,9 +419,10 @@ export class Game {
     this.sound.lampsLit = this.lamps.litCount;
     this.sound.play('kindle');
     this.camera.shake = 1;
-    this.vista = 6.5;
+    this.vista = 7;
+    this.camera.overlook = lamp.overlook;
     this.burst(lamp.x, lamp.y + 2, lamp.z, [1, 0.65, 0.25], 40, 9);
-    this.hud.fanfare(`${this.lamps.litCount} of ${this.lamps.list.length} great lamps lit`, `${lamp.name} burns again`, task.rewardText);
+    this.hud.fanfare(`Colour returns: ${this.lamps.litCount} of ${this.lamps.list.length} great lamps lit`, `${lamp.name} burns again`, task.rewardText);
     if (lamp.id === 'spire') this.endingIn = 9;
     else if (this.outerLampsLit()) this.hud.queue.push(['The causeway is rising', 'The Hearth Spire waits in the middle of the lake']);
     this.refreshRoutes(true);
@@ -490,6 +493,7 @@ export class Game {
     }
     const { wayfinder } = this.island;
     this.routes = goal && wayfinder.compare(x, z, ...goal);
+    this.ways = waysThere(this, goal);
     this.layTrail();
   }
 

@@ -207,8 +207,8 @@ export class Wayfinder {
         if (way.kind !== 'sea') this.nodes[id].dry = this.nodes[id].dry || way.kind !== 'causeway';
         if (before >= 0) {
           const length = Math.hypot(this.nodes[id].x - this.nodes[before].x, this.nodes[id].z - this.nodes[before].z);
-          this.nodes[id].links.push({ to: before, length, kind: way.kind });
-          this.nodes[before].links.push({ to: id, length, kind: way.kind });
+          this.nodes[id].links.push({ to: before, length, kind: way.kind, name: way.name });
+          this.nodes[before].links.push({ to: id, length, kind: way.kind, name: way.name });
         }
         before = id;
       });
@@ -237,7 +237,7 @@ export class Wayfinder {
 
   cost(link, mode) {
     if (link.kind === 'causeway' && !this.causewayOpen) return Infinity;
-    if (link.kind === 'trail') return link.length * (mode === 'road' ? 2.4 : 1);
+    if (link.kind === 'trail') return link.length * (mode === 'road' ? 6 : 1);
     return link.length;
   }
 
@@ -291,9 +291,21 @@ export class Wayfinder {
     const points = [[x, z]];
     for (let id = best; id >= 0; id = next[id]) points.push([this.nodes[id].x, this.nodes[id].z]);
     points.push([goalX, goalZ]);
+    const via = this.nameOf(best, next, mode);
     let length = 0;
     for (let i = 1; i < points.length; i += 1) length += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
-    return { points, length };
+    return { points, length, via };
+  }
+
+  /** What to call a route: the way it follows longest, or, for the trail, the longest trail that sets it apart. */
+  nameOf(start, next, mode) {
+    const metres = new Map();
+    for (let id = start; next[id] >= 0; id = next[id]) {
+      const link = this.nodes[id].links.find((l) => l.to === next[id]);
+      const weight = mode === 'trail' && link.kind === 'trail' ? 20 : 1;
+      metres.set(link.name, (metres.get(link.name) ?? 0) + link.length * weight);
+    }
+    return [...metres].sort((a, b) => b[1] - a[1])[0]?.[0];
   }
 
   /** Both ways of getting there. Where no trail saves any distance worth having, both are the road. */

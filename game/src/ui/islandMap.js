@@ -26,12 +26,7 @@ const EMBLEMS = {
 export class IslandMap {
   constructor(terrain, painting) {
     this.terrain = terrain;
-    this.colour = this.paintSheet(terrain, painting);
-    this.grey = document.createElement('canvas');
-    this.grey.width = this.grey.height = SIZE;
-    const c = this.grey.getContext('2d');
-    c.filter = 'grayscale(1) brightness(0.72) contrast(0.92)';
-    c.drawImage(this.colour, 0, 0);
+    [this.colour, this.grey] = this.paintSheets(terrain, painting);
     this.sheet = document.createElement('canvas');
     this.sheet.width = this.sheet.height = SIZE;
     this.sheetKey = '';
@@ -39,12 +34,15 @@ export class IslandMap {
     this.stain.width = this.stain.height = SIZE;
   }
 
-  paintSheet(terrain, painting) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = SIZE;
-    const c = canvas.getContext('2d');
-    const image = c.createImageData(SIZE, SIZE);
-    const out = image.data;
+  /** The island twice over: as the lamps show it, and as the Grey leaves it, pale land on a slate sea. */
+  paintSheets(terrain, painting) {
+    const sheets = [0, 1].map(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = SIZE;
+      const c = canvas.getContext('2d');
+      return { canvas, c, image: c.createImageData(SIZE, SIZE) };
+    });
+    const out = sheets[0].image.data, dull = sheets[1].image.data;
     for (let j = 0; j < SIZE; j += 1) {
       for (let i = 0; i < SIZE; i += 1) {
         const k = (j * SIZE + i) * 4;
@@ -59,15 +57,19 @@ export class IslandMap {
           const light = clamp(1.02 + (dx + dz) * -0.085, 0.5, 1.35);
           for (let n = 0; n < 3; n += 1) out[k + n] = painting[k + n] * light + 10;
         }
-        out[k + 3] = 255;
+        const tone = out[k] * 0.3 + out[k + 1] * 0.55 + out[k + 2] * 0.15;
+        for (let n = 0; n < 3; n += 1) dull[k + n] = h < 0 ? tone * 0.16 + [44, 54, 66][n] : tone * 0.5 + [52, 55, 62][n];
+        out[k + 3] = dull[k + 3] = 255;
       }
     }
-    c.putImageData(image, 0, 0);
-    this.inkWays(c, terrain);
-    return canvas;
+    return sheets.map(({ canvas, c, image }, i) => {
+      c.putImageData(image, 0, 0);
+      this.inkWays(c, terrain, i === 1);
+      return canvas;
+    });
   }
 
-  inkWays(c, terrain) {
+  inkWays(c, terrain, dull) {
     c.lineJoin = c.lineCap = 'round';
     const trace = (way) => {
       c.beginPath();
@@ -77,9 +79,9 @@ export class IslandMap {
     for (const way of terrain.ways) {
       if (way.kind === 'causeway') continue;
       c.setLineDash(way.kind === 'road' ? [] : way.kind === 'trail' ? [5, 5] : [2, 7]);
-      if (way.kind === 'road') { c.strokeStyle = '#7a5b3c'; c.lineWidth = 9; trace(way); }
-      c.strokeStyle = way.kind === 'road' ? '#ffe9bb' : way.kind === 'trail' ? '#5c3f28' : '#f2fbff';
-      c.lineWidth = way.kind === 'road' ? 6 : 2.8;
+      if (way.kind === 'road') { c.strokeStyle = dull ? '#3a3d45' : '#7a5b3c'; c.lineWidth = 10; trace(way); }
+      c.strokeStyle = way.kind === 'road' ? (dull ? '#cfc9bd' : '#ffe9bb') : way.kind === 'trail' ? (dull ? '#2a2b31' : '#5c3f28') : '#f2fbff';
+      c.lineWidth = way.kind === 'road' ? 6.5 : 3.4;
       trace(way);
     }
     c.setLineDash([]);
@@ -94,12 +96,26 @@ export class IslandMap {
     c.drawImage(this.grey, 0, 0);
     // Paint every lamp's reach as a soft-edged stain, fill the stain with the coloured map and lay it over the grey.
     const s = this.stain.getContext('2d');
+    const discs = (grow, colour, how) => {
+      s.globalCompositeOperation = how;
+      s.fillStyle = colour;
+      for (const lamp of lamps.list) {
+        if (lamp.radius < 2) continue;
+        s.beginPath(); s.arc(toSheet(lamp.x), toSheet(lamp.z), ((lamp.radius * 1.03) / (WORLD_HALF * 2)) * SIZE + grow, 0, 7); s.fill();
+      }
+    };
+    s.clearRect(0, 0, SIZE, SIZE);
+    // First a bright rim where the colour ends and the Grey begins, round all the lamps' reaches together.
+    discs(9, 'rgba(255, 190, 80, 0.35)', 'source-over');
+    discs(4, '#ffc65c', 'source-over');
+    discs(0, '#000', 'destination-out');
+    c.drawImage(this.stain, 0, 0);
     s.globalCompositeOperation = 'source-over';
     s.clearRect(0, 0, SIZE, SIZE);
     for (const lamp of lamps.list) {
       if (lamp.radius < 2) continue;
-      const x = toSheet(lamp.x), y = toSheet(lamp.z), r = ((lamp.radius * 1.06) / (WORLD_HALF * 2)) * SIZE;
-      const reach = s.createRadialGradient(x, y, r * 0.8, x, y, r);
+      const x = toSheet(lamp.x), y = toSheet(lamp.z), r = ((lamp.radius * 1.03) / (WORLD_HALF * 2)) * SIZE;
+      const reach = s.createRadialGradient(x, y, r * 0.96, x, y, r);
       reach.addColorStop(0, 'rgba(0,0,0,1)');
       reach.addColorStop(1, 'rgba(0,0,0,0)');
       s.fillStyle = reach;
@@ -127,7 +143,7 @@ export class IslandMap {
     const at = (x, z) => [((x - cx) / across + 0.5) * size, ((z - cz) / across + 0.5) * size];
     const [ox, oy] = at(-WORLD_HALF, -WORLD_HALF);
     const wide = ((WORLD_HALF * 2) / across) * size;
-    c.fillStyle = !full && game.lamps.restoredAt(cx, cz) > 0.5 ? '#2a7296' : '#5b6a72';
+    c.fillStyle = !full && game.lamps.restoredAt(cx, cz) > 0.5 ? '#2a7296' : '#3f4d5b';
     c.fillRect(0, 0, size, size);
     c.imageSmoothingQuality = 'high';
     c.drawImage(this.current(game.lamps, game.island.terrain.causeway), ox, oy, wide, wide);
@@ -154,6 +170,7 @@ export class IslandMap {
       c.fillRect(-6 * ink, -6 * ink, 12 * ink, 12 * ink); c.strokeRect(-6 * ink, -6 * ink, 12 * ink, 12 * ink); c.restore();
     });
     this.drawLandmarks(c, size, at, game, full, ink);
+    if (full) this.drawTags(c, size, at, game, ink);
     return at;
   }
 
@@ -172,6 +189,29 @@ export class IslandMap {
     c.restore();
   }
 
+  /** A board on each way for the task in hand: its name and how long it takes, hung where the two ways part company. */
+  drawTags(c, size, at, game, ink) {
+    const paths = game.ways.filter((w) => w.points);
+    for (const way of paths) {
+      const other = paths.find((w) => w !== way);
+      const apart = other ? way.points.filter(([x, z]) => other.points.every(([ox, oz]) => Math.hypot(ox - x, oz - z) > 45)) : way.points;
+      const spot = (apart.length ? apart : way.points)[Math.floor((apart.length || way.points.length) / 2)];
+      const taken = !other || way.kind === game.routeMode;
+      const [x, y] = at(...spot);
+      const text = `${way.name}  ${Math.floor(way.seconds / 60)}:${String(Math.floor(way.seconds % 60)).padStart(2, '0')}`;
+      c.font = `700 ${25 * ink}px Inter, "Liberation Sans", Arial, sans-serif`;
+      const wide = c.measureText(text).width + 26 * ink, tall = 42 * ink;
+      const side = x > size * 0.52 ? -1 : 1;
+      const left = clamp(side > 0 ? x + 20 * ink : x - 20 * ink - wide, 8, size - wide - 8), top = clamp(y - tall / 2, 8, size - tall - 8);
+      c.fillStyle = taken ? '#ff5b2e' : '#6b4338'; c.strokeStyle = '#fff4dc'; c.lineWidth = 3 * ink; c.lineJoin = 'round';
+      c.beginPath();
+      const near = side > 0 ? left : left + wide, far = side > 0 ? left + wide : left;
+      c.moveTo(near, top); c.lineTo(far, top); c.lineTo(far, top + tall); c.lineTo(near, top + tall); c.lineTo(near - side * 17 * ink, top + tall / 2); c.closePath();
+      c.stroke(); c.fill();
+      c.fillStyle = '#fff8ea'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, left + wide / 2, top + tall / 2 + ink);
+    }
+  }
+
   drawLandmarks(c, size, at, game, full, ink) {
     const goal = game.journey.activeId;
     for (const place of LANDMARKS) {
@@ -179,7 +219,7 @@ export class IslandMap {
       if (x < -40 || y < -40 || x > size + 40 || y > size + 40) continue;
       const lamp = game.lamps.byId(place.id);
       const known = game.discoveries.found.has(place.id) || lamp;
-      const r = (full ? (lamp ? 29 : 21) : 19) * ink;
+      const r = (full ? (lamp ? 34 : 22) : 19) * ink;
       c.save();
       c.translate(x, y);
       if (lamp?.lit) {
@@ -201,7 +241,7 @@ export class IslandMap {
       c.restore();
       if (full && known) {
         const below = y + r + 23 * ink;
-        c.font = `700 ${(lamp ? 31 : 25) * ink}px Georgia, "Liberation Serif", serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = `700 ${(lamp ? 36 : 27) * ink}px Georgia, "Liberation Serif", serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.lineWidth = 6 * ink; c.lineJoin = 'round'; c.strokeStyle = 'rgba(20,28,38,0.86)'; c.fillStyle = '#fff4dc';
         c.strokeText(place.name, clamp(x, 200 * ink, size - 200 * ink), below); c.fillText(place.name, clamp(x, 200 * ink, size - 200 * ink), below);
       }
@@ -262,8 +302,8 @@ export class IslandMap {
     c.save();
     c.translate(margin, margin);
     c.beginPath(); c.rect(0, 0, inner, inner); c.clip();
-    const across = 1460;
-    const at = this.drawView(c, inner, 10, 40, across, game, { full: true, ink: 1.35 });
+    const across = 1385, midX = -20, midZ = 22;
+    const at = this.drawView(c, inner, midX, midZ, across, game, { full: true, ink: 1.35 });
     for (const dock of DOCKS) {
       const [x, y] = at(dock.x, dock.z);
       c.strokeStyle = '#e9fbff'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 9, 0, 7); c.stroke();
@@ -278,7 +318,7 @@ export class IslandMap {
     c.font = '700 23px Georgia, "Liberation Serif", serif'; c.textAlign = 'left'; c.lineWidth = 5; c.strokeText('200 m', 40, inner - 62); c.fillText('200 m', 40, inner - 62);
     c.restore();
     c.strokeStyle = '#7a5b3c'; c.lineWidth = 4; c.strokeRect(margin - 7, margin - 7, inner + 14, inner + 14);
-    this.fromChart = (px, py) => [((px * size - margin) / inner - 0.5) * across + 10, ((py * size - margin) / inner - 0.5) * across + 40];
+    this.fromChart = (px, py) => [((px * size - margin) / inner - 0.5) * across + midX, ((py * size - margin) / inner - 0.5) * across + midZ];
   }
 
   drawRose(c, x, y) {

@@ -1,4 +1,4 @@
-// The living things: townsfolk who set tasks and share rumours, sheep that amble, gulls that wheel over the coast.
+// The living things: townsfolk who set tasks and share rumours, neighbours about their errands in the towns, sheep that amble, gulls that wheel over the coast.
 import { angleDelta, compose, ease, easeAngle, multiply } from '../core/math.js';
 import { makeRandom } from '../core/noise.js';
 import { gullBody, gullWing, sheep, townsperson } from '../models/travellers.js';
@@ -48,14 +48,32 @@ const FOLK = [
   } },
 ];
 
+/** Neighbours with no errand for you. They go about each town from one of these spots to the next, in metres from its middle. */
+const ERRANDS = [
+  { town: [0, 500], count: 15, spots: [[-9, 4], [-8, 9], [9, 7], [10, -5], [6, -15], [-4, -13], [-6, -7], [-4, 3], [5, 6], [-14, -4], [3, -24], [14, 3], [-24, -3], [7, -36], [22, 5]] },
+  { town: [392, 468], count: 11, spots: [[8, 9], [4, 11], [11, -6], [0, -5], [-6, 4], [-10, -8], [2, 3], [13, 2], [-15, 5], [18, 11], [-14, -20]] },
+];
+const COATS = [0xb5553c, 0x4f7a8e, 0x7f8f3f, 0xd08a3a, 0x7a5a8e, 0x3f7f6a, 0xc9a04e];
+const HATS = [0xf4ead4, 0x8a3f34, 0x2f5f7f, 0x5a4030, 0xe0b04a];
+
 export class Townsfolk {
-  constructor(props, terrain) {
+  constructor(props, terrain, solids) {
     const random = makeRandom(612);
     this.terrain = terrain;
-    this.people = FOLK.map((f) => {
+    this.solids = solids;
+    this.people = FOLK.map((f, i) => {
       const [x, z] = f.at;
-      return { ...f, x, z, y: terrain.heightAt(x, z), yaw: random() * 6, home: random() * 6, next: 0, model: { mesh: props.upload(townsperson(f.coat, f.hat, f.elder)), matrix: compose(0, 0, 0), vivid: 0.65 } };
+      return { ...f, x, z, y: terrain.heightAt(x, z), yaw: random() * 6, home: random() * 6, next: 0, model: { mesh: props.upload(townsperson(f.coat, f.hat, f.elder, { dress: i % 3 })), matrix: compose(0, 0, 0), vivid: 0.65 } };
     });
+    this.neighbours = [];
+    const guises = COATS.map((coat, i) => props.upload(townsperson(coat, HATS[i % HATS.length], false, { dress: (i + 1) % 3, hatted: i % 3, hair: [0x5a3626, 0x2f2622, 0xb8763a][i % 3], skin: [0xe8b48c, 0xb9805a, 0xf0c39c, 0x8a5a3e][i % 4] })));
+    for (const { town, count, spots } of ERRANDS) {
+      const places = spots.map(([x, z]) => [town[0] + x, town[1] + z]);
+      for (let i = 0; i < count; i += 1) {
+        const [x, z] = places[i % places.length];
+        this.neighbours.push({ x, z, yaw: random() * 6, rest: random() * 9, pace: 0, step: random() * 6, places, bound: null, size: i % 5 === 4 ? 0.68 : 0.94 + random() * 0.12, model: { mesh: guises[(i + (town[0] ? 3 : 0)) % guises.length], matrix: compose(0, 0, 0), vivid: 0.35 } });
+      }
+    }
     const wool = props.upload(sheep());
     this.sheep = [];
     for (const [cx, cz, n] of [[-75, 385, 7], [80, 440, 5], [-260, 380, 5], [120, 330, 5], [-320, -330, 4], [-238, -58, 6], [-150, 190, 4], [186, 142, 5]]) {
@@ -72,7 +90,7 @@ export class Townsfolk {
       }
     }
     this.random = random;
-    this.models = [...this.people.map((p) => p.model), ...this.sheep.map((s) => s.model), ...this.gulls.flatMap((g) => g.parts)];
+    this.models = [...this.people.map((p) => p.model), ...this.neighbours.map((n) => n.model), ...this.sheep.map((s) => s.model), ...this.gulls.flatMap((g) => g.parts)];
   }
 
   nearest(x, z, reach = 3.4) {
@@ -89,6 +107,7 @@ export class Townsfolk {
       const nod = Math.sin(time * 1.7 + p.home) * 0.02;
       p.model.matrix = compose(p.x, p.y, p.z, p.yaw, nod, nod * 0.7);
     }
+    for (const n of this.neighbours) this.stroll(n, dt, time, traveller);
     for (const s of this.sheep) this.amble(s, dt, time, traveller);
     for (const g of this.gulls) {
       g.a += g.pace * dt;
@@ -100,6 +119,33 @@ export class Townsfolk {
       g.parts[1].matrix = multiply(root, compose(0, 0, 0, 0, 0, flap));
       g.parts[2].matrix = multiply(root, compose(0, 0, 0, Math.PI, 0, flap));
     }
+  }
+
+  /** Walk to a stall, stand and look at it a while, then think of somewhere else to be. Step aside for the traveller. */
+  stroll(n, dt, time, traveller) {
+    const away = Math.hypot(n.x - traveller.x, n.z - traveller.z);
+    n.model.hidden = away > 260;
+    if (n.model.hidden) return;
+    n.rest -= dt;
+    if (!n.bound && n.rest < 0) n.bound = n.places[Math.floor(this.random() * n.places.length)];
+    let wants = 0;
+    if (n.bound) {
+      const dx = n.bound[0] - n.x, dz = n.bound[1] - n.z;
+      wants = n.size < 0.8 ? 2.6 : 1.25;
+      n.yaw = easeAngle(n.yaw, Math.atan2(dx, dz), 3.5, dt);
+      if (Math.hypot(dx, dz) < 1.4 || n.rest < -30) { n.bound = null; n.rest = 3 + this.random() * 9; }
+    } else if (away < 5) n.yaw = easeAngle(n.yaw, Math.atan2(traveller.x - n.x, traveller.z - n.z), 3, dt);
+    n.pace = ease(n.pace, wants, 4, dt);
+    n.x += Math.sin(n.yaw) * n.pace * dt;
+    n.z += Math.cos(n.yaw) * n.pace * dt;
+    this.solids.resolve(n, 0.4);
+    if (away < 1.3 && away > 0.01) {
+      n.x += ((n.x - traveller.x) / away) * (1.3 - away) * 0.5;
+      n.z += ((n.z - traveller.z) / away) * (1.3 - away) * 0.5;
+    }
+    n.step += n.pace * dt * 5.2;
+    const swing = Math.min(1, n.pace);
+    n.model.matrix = compose(n.x, this.terrain.heightAt(n.x, n.z) + Math.abs(Math.sin(n.step)) * 0.045 * swing, n.z, n.yaw, 0.03 * swing + Math.sin(time * 1.5 + n.size * 40) * 0.015, Math.sin(n.step) * 0.055 * swing, n.size);
   }
 
   amble(s, dt, time, traveller) {
